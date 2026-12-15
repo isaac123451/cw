@@ -39,6 +39,7 @@ import { classificarAvaliacoes } from "@/lib/services/classeDaAvaliacao.service"
 import { aprenderComAsAvaliacoes } from "@/lib/services/aprendizados.service";
 import { guardarBackupDoDia } from "@/lib/services/backup.service";
 import { enviarRelatorioDoCiclo } from "@/lib/services/relatorioAutomatico.service";
+import { lerSituacoesDoMes } from "@/lib/services/previsaoDoMes.service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -156,8 +157,11 @@ export async function GET(request: Request) {
     metricasDeHoje,
     reincidencias,
     tagsAutomaticas,
+    avaliacoes,
+    aprenderAvaliacoes,
     backup,
     relatorio,
+    previsaoDoMes,
   ] = await Promise.all([
     /*
       Depois de encerrar, o Wootric: o que fechou agora e o que a ficha
@@ -247,6 +251,12 @@ export async function GET(request: Request) {
 
     /* O relatório do ciclo que acabou, para quem está cadastrado (1.105). */
     protegida("relatorio", () => enviarRelatorioDoCiclo(prisma)),
+
+    /* A previsão do mês do Reclame Aqui com as situações, lida pela IA uma vez por dia (15/12/2026). */
+    protegida("previsao-do-mes", async () => {
+      const r = await lerSituacoesDoMes(prisma);
+      return { previsto: r.previsao.total, pelosNumeros: r.conta.conta, situacoes: r.situacoes.length, fonte: r.fonte, aviso: r.aviso };
+    }),
   ]);
 
   /**
@@ -297,8 +307,11 @@ export async function GET(request: Request) {
       metricasDeHoje,
       reincidencias,
       tags: tagsAutomaticas,
+      avaliacoes,
+      aprenderAvaliacoes,
       backup,
       relatorio,
+      previsaoDoMes,
     },
     { status: falhas.length === 0 ? 200 : 500 }
   );

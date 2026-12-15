@@ -155,7 +155,7 @@ export interface PrevisaoDeReclamacoes {
   /** Os meses fechados, do mais antigo ao mais recente (até 24). */
   historico: { mes: MesISO; recebidas: number }[];
   /** O mês corrente: o que já chegou e o que se espera até o fim. */
-  atual: { mes: MesISO; ateHoje: number; diasPassados: number; dias: number; ritmo: number; previsto: number; usado: number; manual?: number };
+  atual: { mes: MesISO; ateHoje: number; diasPassados: number; dias: number; ritmo: number; previsto: number; usado: number; manual?: number; /** A previsão do mês inteiro antes de somar o que já chegou, sem arredondar. */ base: number };
   /** O mês corrente e os seguintes. */
   proximos: MesPrevisto[];
 }
@@ -199,7 +199,7 @@ export function preverReclamacoes(casos: Case[], hoje: string, horizonte = 6, ma
     metodo,
     testes,
     historico: meses.slice(-24).map((m) => ({ mes: m, recebidas: porMes.get(m) ?? 0 })),
-    atual: { mes: atualMes, ateHoje, diasPassados, dias, ritmo: Math.round((ateHoje / Math.max(1, diasPassados)) * dias), previsto: previstoAtual, usado: usadoAtual, manual: doMes.manual },
+    atual: { mes: atualMes, ateHoje, diasPassados, dias, ritmo: Math.round((ateHoje / Math.max(1, diasPassados)) * dias), previsto: previstoAtual, usado: usadoAtual, manual: doMes.manual, base: prever(serie, metodo, 1) },
     proximos,
   };
 }

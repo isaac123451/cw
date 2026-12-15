@@ -89,7 +89,7 @@ conferir("outubro tem 5 ciclos; fevereiro de 2027, 4", [ciclosDe("2026-10").leng
 {
   /* Sem nada previsto: a projeção é o que já existe, e a meta vira número exato. */
   const zero: Premissas = { avaliadaAte: repetir(MAX_DIAS + 1, () => 0), respondidaAte: repetir(MAX_DIAS + 1, () => 0), notaDasNovas: 8, solucaoDasNovas: 0.9, voltariaDasNovas: 0.8, avaliacoesNaAmostra: 0, reclamacoesNaAmostra: 0 };
-  const semNada: PrevisaoDeReclamacoes = { metodo: "media6", testes: [], historico: [], atual: { mes: "2026-10", ateHoje: 0, diasPassados: 5, dias: 31, ritmo: 0, previsto: 0, usado: 0 }, proximos: repetir(6, (i) => ({ mes: `2026-${String(10 + i).padStart(2, "0")}`.replace("2026-13", "2027-01").replace("2026-14", "2027-02").replace("2026-15", "2027-03"), previsto: 0, min: 0, max: 0, usado: 0 })) };
+  const semNada: PrevisaoDeReclamacoes = { metodo: "media6", testes: [], historico: [], atual: { mes: "2026-10", ateHoje: 0, diasPassados: 5, dias: 31, ritmo: 0, previsto: 0, usado: 0, base: 0 }, proximos: repetir(6, (i) => ({ mes: `2026-${String(10 + i).padStart(2, "0")}`.replace("2026-13", "2027-01").replace("2026-14", "2027-02").replace("2026-15", "2027-03"), previsto: 0, min: 0, max: 0, usado: 0 })) };
   /* 100 recebidas em setembro: 85 respondidas; 20 avaliadas, 17 resolvidas, nota 7. */
   const casos = [
     ...repetir(20, (i) => caso("2026-09-10", { resposta: "2026-09-12", avaliacao: "2026-09-20", nota: 7, resolvida: i < 17, voltaria: i < 15 })),

@@ -46,6 +46,16 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "previsao-do-mes-com-situacoes",
+    dia: "2026-12-15",
+    tipo: "novo",
+    frente: "reclame-aqui",
+    titulo: "Previsão do mês na Análise do Reclame Aqui, com as situações do mês",
+    texto:
+      "A Análise do Reclame Aqui mostra quantas reclamações devem chegar até o fim do mês: o que já chegou, o número pelos dados e as situações do mês por cima. Uma vez por dia, a IA lê as reclamações do mês, os detratores do NPS e os avisos do Slack e separa o que ainda está acontecendo (traz mais reclamações), o que foi pontual (já passou), o que foi resolvido (tende a baixar) e o que é época do ano — cada situação com os IDs que a sustentam e o quanto mexe no número. Você confirma (\"É isso\"), corrige o efeito no + e −, descarta (\"Não é\", e ela não volta no mês) ou registra o que só a equipe sabe, como um reajuste marcado. Situação sem evidência (um caso solto) aparece para você olhar, mas não mexe no número: testado nos últimos 18 meses, o ritmo do começo do mês sozinho não prevê o resto. Cada dia fica guardado, e no mês seguinte a tela mostra se as situações acertaram mais que os números.",
+    href: "/reclame-aqui/analytics",
+  },
+  {
     id: "confianca-recuperada-na-analise",
     dia: "2026-11-17",
     tipo: "novo",

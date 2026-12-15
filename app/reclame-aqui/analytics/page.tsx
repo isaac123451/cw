@@ -34,6 +34,7 @@ import ModuleNav from "@/components/reclame-aqui/ModuleNav";
 import EsperaAsReclamacoes from "@/components/reclame-aqui/EsperaAsReclamacoes";
 import { notaExata } from "@/lib/models/indiceRA";
 import PorCiclo from "@/components/reclame-aqui/analytics/PorCiclo";
+import PrevisaoDoMes from "@/components/reclame-aqui/analytics/PrevisaoDoMes";
 import { abrirJanelaDeCasos } from "@/components/shared/JanelaDeCasos";
 import { usePainelDoPortal } from "@/lib/hooks/usePainelDoPortal";
 import { avaliacoesAindaNaoContadas, resumoComPainel } from "@/lib/models/painelOficial";
@@ -558,6 +559,9 @@ export default function ReclameAquiAnalyticsPage() {
             )}
           </p>
         )}
+
+        {/* O mês corrente, qualquer que seja o período escolhido acima (15/12/2026). */}
+        <PrevisaoDoMes />
 
         <GoalEditor />
 

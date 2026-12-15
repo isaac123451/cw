@@ -1,6 +1,6 @@
 {
   "name": "cw-reputacao",
-  "version": "1.1.87",
+  "version": "1.1.88",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -184,6 +184,7 @@
     "check:guia-para-fechar": "tsx scripts/check-guia-para-fechar.ts",
     "check:janelas": "tsx scripts/check-janelas.ts",
     "check:novidades": "tsx scripts/check-novidades.ts",
+    "check:previsao-do-mes": "tsx scripts/check-previsao-do-mes.ts",
     "check:primeira-semana": "tsx scripts/check-primeira-semana.ts",
     "check:triagem-redes": "tsx scripts/check-triagem-redes.ts",
     "check:meu-dia": "tsx scripts/check-meu-dia.ts",

@@ -2760,3 +2760,53 @@ model UsoDeResposta {
   @@index([macroId])
   @@index([caseId])
 }
+
+/// Uma situação do mês que mexe na previsão de reclamações do Reclame Aqui
+/// (15/12/2026): "quero que este dado se atualize com base em situações do
+/// mês e a IA consiga distinguir e entender isso". Ver
+/// `lib/models/previsaoDoMes.ts`. A IA cria as dela a cada leitura; a pessoa
+/// cria as que só ela sabe (um reajuste marcado, uma campanha), confirma ou
+/// descarta. A descartada fica, para a IA não sugerir de novo.
+model SituacaoDaPrevisao {
+  id      String   @id @default(cuid())
+  /// "2026-12"
+  mes     String
+  titulo  String
+  detalhe String   @default("")
+  /// "continua" | "pontual" | "resolvida" | "sazonal"
+  tipo    String
+  /// Reclamações a mais (ou a menos) no resto do mês.
+  efeito  Int      @default(0)
+  /// Dia em que começou, "AAAA-MM-DD".
+  inicio  String?
+  /// "pessoa" | "ia" | "regra"
+  origem  String
+  /// "ativa" | "confirmada" | "descartada"
+  estado  String   @default("ativa")
+  /// IDs do Reclame Aqui que a sustentam.
+  casos   String[] @default([])
+  criadoPor    String?
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([mes])
+}
+
+/// A previsão de cada dia, guardada (15/12/2026): só a conta e a conta com
+/// as situações. No fim do mês, as duas contra o que chegou dizem se as
+/// situações ajudaram.
+model LeituraDaPrevisao {
+  /// "2026-12-15"
+  dia          String   @id
+  mes          String
+  ateHoje      Int
+  conta        Int
+  comSituacoes Int
+  resumo       String   @default("")
+  /// "ia" quando a IA leu; "regra" quando foi só pelos números.
+  fonte        String
+  modelo       String?
+  lidaEm       DateTime @default(now())
+
+  @@index([mes])
+}
