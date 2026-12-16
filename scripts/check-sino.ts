@@ -62,6 +62,18 @@ conferir("vigia: a noite não conta (17h30 → 8h30)", Boolean(vigia("2026-11-04
 conferir("vigia: o título não muda com as horas (não volta como novo)", vigia("2026-11-05T09:00:00-03:00", "2026-11-05T14:00:00-03:00")?.title === vigia("2026-11-05T09:00:00-03:00", "2026-11-05T15:00:00-03:00")?.title, true);
 conferir("vigia: sem leitura registrada, sem aviso", Boolean(vigia(null, "2026-11-05T14:00:00-03:00")), false);
 
+/* Os telefones do NPS parados (16/12/2026): busca no portal parada há mais de 2 h úteis e resposta esperando há mais de 1 h útil. */
+const tel = (ultima: string | null, esperando: number, maisAntiga: string | null, agora: string) =>
+  buildNotifications([], [], defaultPrefs, undefined, [], [], EXPEDIENTE_PADRAO, { agora: new Date(agora), telefonesNps: { ultimaBusca: ultima, esperando, maisAntiga } }).find((n) => n.id === "telefones-nps-parados");
+conferir("telefones: o caso de 15/12 (parou 15:26, 3 esperando desde 16:03) acende no dia seguinte", tel("2026-12-15T15:26:00-03:00", 3, "2026-12-15T16:03:00-03:00", "2026-12-16T10:00:00-03:00")?.tone, "warning");
+conferir("telefones: o detalhe diz quando parou e quantas esperam", /15\/12 15:26.*3 respostas esperando/.test(tel("2026-12-15T15:26:00-03:00", 3, "2026-12-15T16:03:00-03:00", "2026-12-16T10:00:00-03:00")?.detail ?? ""), true);
+conferir("telefones: buscou há 1 h, sem aviso", Boolean(tel("2026-12-16T09:00:00-03:00", 3, "2026-12-16T08:00:00-03:00", "2026-12-16T10:00:00-03:00")), false);
+conferir("telefones: ninguém esperando, sem aviso", Boolean(tel("2026-12-15T09:00:00-03:00", 0, null, "2026-12-16T15:00:00-03:00")), false);
+conferir("telefones: resposta recém-chegada não acende (espera de 1 h útil)", Boolean(tel("2026-12-16T09:00:00-03:00", 1, "2026-12-16T14:30:00-03:00", "2026-12-16T15:00:00-03:00")), false);
+conferir("telefones: a noite não conta (17h → 8h30)", Boolean(tel("2026-12-15T17:00:00-03:00", 2, "2026-12-15T17:30:00-03:00", "2026-12-16T08:30:00-03:00")), false);
+conferir("telefones: nunca buscou (sem portal configurado), sem aviso", Boolean(tel(null, 5, "2026-12-15T10:00:00-03:00", "2026-12-16T15:00:00-03:00")), false);
+conferir("telefones: título fixo (não volta como novo)", tel("2026-12-15T15:26:00-03:00", 3, "2026-12-15T16:03:00-03:00", "2026-12-16T10:00:00-03:00")?.title === tel("2026-12-15T15:26:00-03:00", 9, "2026-12-15T16:03:00-03:00", "2026-12-16T15:00:00-03:00")?.title, true);
+
 const sino = readFileSync(resolve(__dirname, "../components/layout/NotificationsMenu.tsx"), "utf8");
 conferir("o número do sino conta só o que não foi visto", /novos\.length/.test(sino) && /cw:avisos-vistos/.test(sino), true);
 conferir("abrir a plataforma não dispara pop-up (20 s só registram)", /Date\.now\(\) - montadoEm < 20_000/.test(sino), true);

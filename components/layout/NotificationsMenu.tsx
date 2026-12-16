@@ -117,6 +117,7 @@ export default function NotificationsMenu() {
   const [propostas, setPropostas] = useState(0);
   const [vigiaLeuEm, setVigiaLeuEm] = useState<string | null>(null);
   const [extensaoVista, setExtensaoVista] = useState<ExtensaoVista | null>(null);
+  const [telefonesNps, setTelefonesNps] = useState<{ ultimaBusca: string | null; esperando: number; maisAntiga: string | null } | null>(null);
   useEffect(() => {
     let vivo = true;
     const ler = () => {
@@ -127,6 +128,7 @@ export default function NotificationsMenu() {
           setPropostas(s.propostas);
           setVigiaLeuEm(s.vigiaLeuEm);
           setExtensaoVista(s.extensao);
+          setTelefonesNps(s.telefonesNps);
         })
         .catch(() => {});
     };
@@ -149,10 +151,10 @@ export default function NotificationsMenu() {
             movements,
             googleEvents,
             expediente,
-            { nps: responses, avaliacoesGoogle: avaliacoes, regras: rules, agora, propostasDeCategoria: propostas, vigiaLeuEm, extensao: { vista: extensaoVista, plataforma: process.env.NEXT_PUBLIC_VERSAO ?? "" }, eu: session?.name ?? undefined }
+            { nps: responses, avaliacoesGoogle: avaliacoes, regras: rules, agora, propostasDeCategoria: propostas, vigiaLeuEm, extensao: { vista: extensaoVista, plataforma: process.env.NEXT_PUBLIC_VERSAO ?? "" }, eu: session?.name ?? undefined, telefonesNps }
           )
         : [],
-    [cases, tasks, prefs, session, movements, googleEvents, expediente, responses, avaliacoes, rules, agora, propostas, vigiaLeuEm, extensaoVista]
+    [cases, tasks, prefs, session, movements, googleEvents, expediente, responses, avaliacoes, rules, agora, propostas, vigiaLeuEm, extensaoVista, telefonesNps]
   );
 
   const vistosBrutos = useVistosBrutos();

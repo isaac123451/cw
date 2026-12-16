@@ -46,6 +46,16 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "aviso-telefones-do-nps-parados",
+    dia: "2026-12-16",
+    tipo: "novo",
+    frente: "nps",
+    titulo: "Aviso no sino quando os telefones do NPS param de chegar",
+    texto:
+      "O telefone, o nome e a loja de cada resposta do NPS vêm do portal da Cardápio Web, pela extensão, enquanto a aba do portal está aberta. Em 15/12 a busca parou às 15:26 e só se percebeu no dia seguinte, com 20 respostas sem telefone. Agora o sino avisa \"Os telefones do NPS pararam de chegar\" quando a última busca passou de 2 horas úteis e há resposta esperando há mais de 1 hora útil, com o horário da última busca e o que fazer: recarregar a extensão em chrome://extensions e dar F5 na aba do portal.",
+    href: "/nps",
+  },
+  {
     id: "previsao-do-mes-com-situacoes",
     dia: "2026-12-15",
     tipo: "novo",

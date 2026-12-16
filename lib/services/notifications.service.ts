@@ -14,6 +14,8 @@ import { lateMovements } from "@/lib/services/movement.service";
 import { descreverMinutosUteis, minutosUteisEntre, type Expediente } from "@/lib/services/horasUteis";
 
 /** Quantos minutos úteis sem leitura fazem o vigia "parado". */
+/** Quantos minutos úteis sem buscar telefone no portal fazem os telefones do NPS "parados" (16/12/2026). */
+export const TELEFONES_PARADOS_MIN = 120;
 export const VIGIA_PARADO_MIN = 120;
 import { caseHref, isOpen, isReclameAqui, isSocial, rotuloDoCaso, semRespostaPublica } from "@/lib/services/case.service";
 import type { FrenteDaJanela } from "@/lib/models/janelas";
@@ -78,6 +80,8 @@ export interface FontesDoSino {
   extensao?: { vista: ExtensaoVista | null; plataforma: string };
   /** Quem está na sessão (o nome), para "Caso novo para você" (13/11/2026). */
   eu?: string;
+  /** Os telefones do NPS pelo portal: a última busca e quantas respostas esperam (16/12/2026). */
+  telefonesNps?: { ultimaBusca: string | null; esperando: number; maisAntiga: string | null } | null;
 }
 
 export interface NotificationPrefs {
@@ -471,6 +475,31 @@ export function buildNotifications(
         detail: `Sem ler o portal há ${descreverMinutosUteis(parado, expediente)} úteis. Ele lê a cada 30 minutos com o Chrome aberto e a extensão conectada. Se o portal pediu verificação, abra uma página da Cardápio Web no Reclame Aqui e use Enviar ao CW.`,
         href: "/reclame-aqui",
         frente: "reclame-aqui",
+      });
+    }
+  }
+
+  /*
+    Os telefones do NPS parados (16/12/2026): a aba do portal da Cardápio Web
+    busca o telefone de cada resposta nova pela extensão. Em 15/12 a busca
+    parou às 15:26 e ninguém soube por um dia. Avisa quando a última busca
+    passou de 2 horas úteis e há resposta esperando há mais de 1 hora útil
+    (uma resposta das 22h não acende o sino de madrugada). Título fixo; as
+    horas e a quantidade vão no detalhe.
+  */
+  const tel = fontes.telefonesNps;
+  if (tel?.ultimaBusca && tel.maisAntiga && tel.esperando > 0) {
+    const parado = minutosUteisEntre(new Date(tel.ultimaBusca), agora, expediente);
+    const espera = minutosUteisEntre(new Date(tel.maisAntiga), agora, expediente);
+    if (parado > TELEFONES_PARADOS_MIN && espera > 60) {
+      const quando = new Date(tel.ultimaBusca).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", "");
+      list.push({
+        id: "telefones-nps-parados",
+        tone: "warning",
+        title: "Os telefones do NPS pararam de chegar",
+        detail: `Última busca no portal em ${quando}; ${tel.esperando} ${tel.esperando === 1 ? "resposta esperando" : "respostas esperando"} telefone. Em chrome://extensions, clique em recarregar na extensão do CW e dê F5 na aba do portal da Cardápio Web (portal.cardapioweb.com) — se não houver aba do portal aberta, abra uma.`,
+        href: "/nps",
+        frente: "nps",
       });
     }
   }
