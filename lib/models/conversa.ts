@@ -703,6 +703,27 @@ const RESPOSTAS_AUTOMATICAS = [
   /\bdigite (o n[uú]mero|uma op[cç][aã]o)\b|\bescolha uma (das )?op[cç][oõ]es\b/i,
   /\bem breve (retornaremos|responderemos|entraremos em contato)\b/i,
   /\bn[aã]o entendi (a )?sua mensagem\b/i,
+  /*
+    17/12/2026: o robô do próprio restaurante (muitas vezes o da Cardápio
+    Web) — horário, link para pedir, "agradecemos sua mensagem". Passava
+    como fala do cliente e marcava "respondeu" (Caramelitto, Pizzaria
+    California, Cilennes). Testado nas 2.209 falas guardadas: 14 novas,
+    todas robô. Link sozinho do cardápio não entra: pode ser o cliente
+    mandando o próprio cardápio.
+  */
+  /\bagradecemos (a |a sua |sua |pela )?(sua )?mensagem\b/i,
+  /\bn[aã]o estamos dispon[ií]veis\b/i,
+  /\b(responderemos|entraremos em contato) (assim que|o mais r[aá]pido|em breve)\b/i,
+  /\bfuncionamos (nos seguintes|de \w+|das? \d)/i,
+  /\bhor[aá]rios? de (atendimento|funcionamento)\b/i,
+  /(^|[\s!.,])(fa[cç]a seu pedido|realizar seu pedido|para fazer um pedido|clica no link e pe[cç]a|pe[cç]a (pelo app|pelo link|pelo site|aqui|agora|j[aá])|card[aá]pio para pedir)/i,
+  /(^|[\s!.,])[eé] um prazer ter voc[eê]/i,
+  /\bpoderia (perguntar|reformular)\b/i,
+  /\bcomo (posso|podemos) (te |lhe )?ajud[aá]r?(-lo|-la)? com (o )?nosso card[aá]pio\b/i,
+  /\bte aguardamos\b/i,
+  /\bA V I S O\b/,
+  /\balguns dos assuntos que eu consigo\b/i,
+  /\bd[aá] uma olhadinha no nosso card[aá]pio\b/i,
 ];
 
 export function ehRespostaAutomatica(texto: string | null | undefined) {

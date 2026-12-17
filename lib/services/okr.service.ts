@@ -15,6 +15,7 @@ import {
 } from "@/lib/models/okr";
 import { ehDiaUtil, paredeDe, proximoDiaUtil, type Expediente } from "@/lib/services/horasUteis";
 import { lerExpediente } from "@/lib/services/operacao.service";
+import { quandoRespondeu } from "@/lib/models/nps";
 import { hojeNaOperacao } from "@/lib/services/reputation.service";
 
 /**
@@ -26,6 +27,7 @@ import { hojeNaOperacao } from "@/lib/services/reputation.service";
  */
 
 const dia = (d: Date | null | undefined) => (d ? paredeDe(d).dia : null);
+const diaDeIso = (iso: string | undefined) => (iso ? dia(new Date(iso)) : null);
 
 function tabelaQueFalta(erro: unknown) {
   const codigo = (erro as { code?: string })?.code;
@@ -75,7 +77,10 @@ export async function detratoresDoPeriodo(prisma: PrismaClient, inicio: string, 
   const exp = expediente ?? (await lerExpediente(prisma));
   const respostas = await prisma.npsResponse.findMany({
     where: { score: { lte: 6 }, respondedAt: { gte: new Date(`${inicio}T03:00:00Z`), lt: new Date(Date.parse(`${fim}T03:00:00Z`) + 86_400_000) } },
-    select: { id: true, respondedAt: true, firstContactAt: true, confirmedAt: true, externalCompanyId: true, establishmentId: true, email: true, customer: true },
+    select: {
+      id: true, respondedAt: true, firstContactAt: true, confirmedAt: true, externalCompanyId: true, establishmentId: true, email: true, customer: true,
+      status: true, postContactAt: true, closedAt: true, attempts: { select: { resultado: true, createdAt: true } },
+    },
   });
   let pesquisas: { responseId: string; enviadaEm: Date | null; resposta: string | null; respondidaEm: Date | null }[] = [];
   let semTabela = false;
@@ -105,6 +110,12 @@ export async function detratoresDoPeriodo(prisma: PrismaClient, inicio: string, 
       enviadaDia: dia(p?.enviadaEm),
       resposta,
       respondidaDia: resposta ? dia(p?.respondidaEm) ?? dia(p?.enviadaEm) : null,
+      respondeuDia: diaDeIso(quandoRespondeu({
+        status: r.status,
+        postContactAt: r.postContactAt?.toISOString() ?? null,
+        closedAt: r.closedAt?.toISOString() ?? null,
+        attempts: r.attempts.map((a) => ({ resultado: a.resultado, createdAt: a.createdAt.toISOString() })),
+      })),
     };
   });
   return { detratores, semTabela };

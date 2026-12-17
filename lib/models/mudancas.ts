@@ -46,6 +46,16 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "confianca-sobre-respondentes",
+    dia: "2026-12-17",
+    tipo: "correcao",
+    frente: "nps",
+    titulo: "Confiança recuperada: respondentes x recuperação, sem o robô do restaurante",
+    texto:
+      "Na Análise do NPS, \"Confiança recuperada\" agora é a porcentagem dos detratores que responderam ao nosso contato e disseram que confiam na Cardápio Web — antes era sobre todos os detratores. A resposta automática do WhatsApp do restaurante (horário, link para pedir, \"agradecemos sua mensagem\") não conta mais como \"respondeu\": a IA marcava 9 ciclos assim, como Caramelitto, Pizzaria California e Mr.Tchê. E a pergunta \"hoje você diria que confia na Cardápio Web?\" passou a ser reconhecida na conversa, com a resposta gravada na pesquisa de confiança (a da Bublitz, \"Sim\", não tinha sido registrada).",
+    href: "/nps/analise",
+  },
+  {
     id: "extensao-desatualizada-sem-motivo",
     dia: "2026-12-17",
     tipo: "correcao",

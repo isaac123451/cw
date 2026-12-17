@@ -10,6 +10,8 @@
  * ou reclamação pública.
  */
 
+import { ehFalaDoCliente } from "@/lib/models/conversa";
+
 export type NpsSegment =
   | "Detrator"
   | "Passivo"
@@ -306,9 +308,10 @@ export function quandoRespondeu(item: {
  */
 export function tentativasRespondidas(
   tentativas: { id: string; resultado: string; createdAt: Date }[],
-  mensagens: { de: string; em: Date | null }[]
+  mensagens: { de: string; em: Date | null; texto?: string | null }[]
 ): string[] {
-  const doCliente = mensagens.filter((m) => m.de !== "nos" && m.em).map((m) => m.em!.getTime());
+  /* Só fala de verdade: o robô do restaurante não é resposta do cliente (17/12/2026). */
+  const doCliente = mensagens.filter((m) => m.de !== "nos" && m.em && ehFalaDoCliente({ de: "cliente", texto: m.texto })).map((m) => m.em!.getTime());
   if (!doCliente.length) return [];
   const ultima = Math.max(...doCliente);
   return tentativas

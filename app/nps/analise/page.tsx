@@ -441,21 +441,20 @@ export default function NpsAnalisePage() {
                   tone="success"
                 />
 
+                {/* Respondentes x recuperação (17/12/2026). */}
                 <StatTile
                   label="Confiança recuperada"
-                  description="Detratores (por conta) com a solução confirmada que responderam &quot;Sim&quot; à pesquisa de confiança — a mesma conta do KR1 do OKR. Embaixo, o que respondeu Parcialmente ou Não, e quantos ainda esperam a pergunta. Sempre pela nota do período, sem o filtro de segmento."
-                  value={confiancaAtual === undefined ? "…" : confiancaAtual === null ? "—" : confiancaAtual.sucesso}
+                  description="Dos detratores que responderam ao nosso contato (por conta, fala de gente — resposta de robô do restaurante não conta), quantos disseram que confiam na Cardápio Web na pesquisa de confiança. Sempre pela nota do período, sem o filtro de segmento."
+                  value={confiancaAtual === undefined ? "…" : confiancaAtual === null ? "—" : confiancaAtual.percentualSobreRespondentes === null ? "—" : `${ptBR(confiancaAtual.percentualSobreRespondentes)}%`}
                   hint={
                     !confiancaAtual
                       ? confiancaAtual === null ? "não deu para ler agora" : "lendo…"
-                      : confiancaAtual.elegiveis === 0
-                        ? "nenhum detrator no período"
+                      : confiancaAtual.responderam === 0
+                        ? "nenhum detrator respondeu no período"
                         : [
-                            `de ${confiancaAtual.elegiveis} ${pluralDe(confiancaAtual.elegiveis, "detrator", "detratores")}`,
+                            `${confiancaAtual.sim} de ${confiancaAtual.responderam} que responderam`,
                             confiancaAtual.parcialmente ? `${confiancaAtual.parcialmente} parcialmente` : "",
                             confiancaAtual.nao ? `${confiancaAtual.nao} não` : "",
-                            confiancaAtual.confirmadosSemPesquisa ? `${confiancaAtual.confirmadosSemPesquisa} ${pluralDe(confiancaAtual.confirmadosSemPesquisa, "espera", "esperam")} a pergunta` : "",
-                            confiancaAtual.semResposta ? `${confiancaAtual.semResposta} sem resposta` : "",
                           ].filter(Boolean).join(" · ")
                   }
                   icon={ShieldCheck}

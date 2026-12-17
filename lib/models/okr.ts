@@ -265,6 +265,8 @@ export interface DetratorDoKr {
   enviadaDia?: string | null;
   resposta?: RespostaDeConfianca | null;
   respondidaDia?: string | null;
+  /** Quando respondeu ao nosso contato (fala de gente, não robô) — 17/12/2026. */
+  respondeuDia?: string | null;
 }
 
 export interface ConfiancaDoPeriodo {
@@ -285,6 +287,13 @@ export interface ConfiancaDoPeriodo {
   /** Enviada e sem resposta: "Recuperação não comprovada" no fechamento. */
   semResposta: number;
   naoContatados: number;
+  /**
+   * Respondentes x recuperação (17/12/2026): "a parte da recuperação no nps
+   * é respondentes x recuperação". Contas de detrator que responderam ao
+   * nosso contato, e quantas delas disseram que confiam ("Sim").
+   */
+  responderam: number;
+  percentualSobreRespondentes: number | null;
 }
 
 const pct = (parte: number, todo: number) => (todo ? Math.round((parte / todo) * 1000) / 10 : null);
@@ -324,6 +333,8 @@ export function confiancaRecuperada(detratores: DetratorDoKr[], periodo: { inici
     nao: 0,
     semResposta: 0,
     naoContatados: 0,
+    responderam: 0,
+    percentualSobreRespondentes: null,
   };
 
   const ORDEM: Record<RespostaDeConfianca, number> = { sim: 3, parcialmente: 2, nao: 1 };
@@ -346,7 +357,10 @@ export function confiancaRecuperada(detratores: DetratorDoKr[], periodo: { inici
       r.confirmadosSemPesquisa += 1;
     }
     if (lista.some((d) => d.resposta === "sim" && ate2(d.respondidaDia) && ate2(d.confirmadoDia))) r.sucesso += 1;
+    /* Quem respondeu à pesquisa de confiança também respondeu ao contato. */
+    if (lista.some((d) => ate2(d.respondeuDia) || (d.resposta && ate2(d.respondidaDia)))) r.responderam += 1;
   }
+  r.percentualSobreRespondentes = pct(r.sim, r.responderam);
 
   r.percentual = pct(r.sucesso, r.elegiveis);
   r.percentualNoPrazo = pct(r.contatadosNoPrazo, r.elegiveis);
@@ -435,8 +449,15 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLow
 
 /** A nossa mensagem é a pergunta de confiança (a do OKR, ou parecida). */
 export function ehPerguntaDeConfianca(texto: string) {
-  const t = semAcento(texto);
-  return /confianca/.test(t) && /recuperad/.test(t);
+  const t = semAcento(texto).toLowerCase();
+  if (/confianca/.test(t) && /recuperad/.test(t)) return true;
+  /*
+    17/12/2026: a pergunta também sai como "hoje você diria que confia na
+    Cardápio Web pro dia a dia da sua loja?" (Bublitz respondeu "Sim" em
+    15/12 e não foi registrada). Pergunta, com "confia" e a Cardápio Web ou
+    "voltou a confiar".
+  */
+  return /\?/.test(t) && /\bconfia(r|nca)?\b/.test(t) && (/cardapio ?web/.test(t) || /volt(ou|ar|a) a confiar/.test(t));
 }
 
 /**

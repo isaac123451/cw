@@ -117,5 +117,21 @@ conferir("pergunta sem resposta ainda: enviada, sem resposta", pesquisaNaConvers
 conferir("\"sim\" antes da pergunta não vale", pesquisaNaConversa([m("cliente", "Sim", 11), m("nos", "Sua confiança foi recuperada?", 12)])?.resposta, null);
 conferir("sem a pergunta: nada", pesquisaNaConversa([m("nos", "Oi, tudo bem?", 12), m("cliente", "Sim", 13)]), null);
 
+/* 17/12/2026: a pergunta como foi feita à Bublitz, e respondentes x recuperação. */
+conferir("\"você diria que confia na Cardápio Web?\" é a pergunta", pesquisaNaConversa([m("nos", "Só uma última pergunta pra eu fechar aqui: hoje você diria que confia na Cardápio Web pro dia a dia da sua loja?", 12), m("cliente", "Sim", 13)])?.resposta, "sim");
+conferir("\"pode confiar que eu resolvo\" não é a pergunta", pesquisaNaConversa([m("nos", "Pode confiar que eu resolvo hoje, tá?", 12), m("cliente", "Sim", 13)]), null);
+const resp = confiancaRecuperada(
+  [
+    base(1, { respondeuDia: "2026-10-12", resposta: "sim", enviadaDia: "2026-10-13", respondidaDia: "2026-10-13" }),
+    base(2, { respondeuDia: "2026-10-12" }),
+    base(3, { respondeuDia: "2026-10-12", resposta: "nao", enviadaDia: "2026-10-13", respondidaDia: "2026-10-14" }),
+    base(4),
+    base(5, { resposta: "sim", enviadaDia: "2026-10-13", respondidaDia: "2026-10-13" }),
+  ],
+  periodo
+);
+conferir("respondentes: quem respondeu ao contato ou à pesquisa (4 de 5)", resp.responderam, 4);
+conferir("recuperação sobre os respondentes: 2 \"Sim\" de 4 = 50%", resp.percentualSobreRespondentes, 50);
+
 console.log(falhas ? `\n${falhas} falha(s).` : "\nTudo certo.");
 process.exit(falhas ? 1 : 0);
