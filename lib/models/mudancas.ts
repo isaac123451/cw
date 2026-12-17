@@ -46,6 +46,16 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "extensao-desatualizada-sem-motivo",
+    dia: "2026-12-17",
+    tipo: "correcao",
+    frente: "extensao",
+    titulo: "A extensão volta a subir junto com a plataforma",
+    texto:
+      "Nas versões 1.1.87 a 1.1.89 a plataforma subiu e a extensão ficou na 1.1.86, então o sino e a página da extensão diziam \"extensão desatualizada\" sem haver nada novo para pegar. A extensão voltou a ter o mesmo número da plataforma; quem carrega a extensão da pasta do projeto ou pela instalação automática recebe a 1.1.89 sozinho, em até 10 minutos.",
+    href: "/extensao",
+  },
+  {
     id: "aviso-telefones-do-nps-parados",
     dia: "2026-12-16",
     tipo: "novo",
