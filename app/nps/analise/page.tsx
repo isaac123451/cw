@@ -105,6 +105,9 @@ export default function NpsAnalisePage() {
   */
   const [porData, setPorData] = useState<Intervalo>({ de: null, ate: null });
   const personalizado = Boolean(porData.de || porData.ate);
+  /* "Este mês" (17/12/2026): do dia 1º até hoje, pelo período por data — vale para todos os números da tela. */
+  const inicioDoMes = `${hojeNaOperacao().slice(0, 7)}-01`;
+  const esteMes = porData.de === inicioDoMes && !porData.ate;
   const intervalo = useMemo(() => intervaloDoAtalho("personalizado", hojeNaOperacao(), porData), [porData]);
 
   const [segmento, setSegmento] = useState<
@@ -277,6 +280,12 @@ export default function NpsAnalisePage() {
           <div className="flex flex-wrap items-center gap-2">
 
             <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5">
+              <button
+                onClick={() => setPorData({ de: inicioDoMes, ate: null })}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${esteMes ? "bg-white text-violet-700 shadow-sm" : "text-zinc-600 hover:text-zinc-800"}`}
+              >
+                Este mês
+              </button>
               {JANELAS.map((j) => (
                 <button
                   key={j.meses}

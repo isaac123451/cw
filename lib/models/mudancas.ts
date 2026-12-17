@@ -46,6 +46,15 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "analise-do-nps-este-mes",
+    dia: "2026-12-17",
+    tipo: "melhoria",
+    frente: "nps",
+    titulo: "Filtro \"Este mês\" na Análise do NPS",
+    texto: "Ao lado de 3, 6 e 12 meses, o botão \"Este mês\" mostra do dia 1º até hoje. Vale para tudo na tela: a nota, os indicadores do guia e a confiança recuperada.",
+    href: "/nps/analise",
+  },
+  {
     id: "confianca-sobre-respondentes",
     dia: "2026-12-17",
     tipo: "correcao",
