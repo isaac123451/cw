@@ -17,7 +17,7 @@ import {
 } from "@/lib/models/iaDoDia";
 import { nomeDaConversa, nomeDePessoa, nomeDoCliente, semMensagensDeOutraConversa } from "@/lib/models/identidadeNaConversa";
 import { idDoLembrete } from "@/lib/models/lembretesAutomaticos";
-import { isEncerrado, ROOT_CAUSES, tentativasRespondidas, moodOf } from "@/lib/models/nps";
+import { isEncerrado, ROOT_CAUSES, tentativasRespondidas, moodOf, INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO } from "@/lib/models/nps";
 import { CLOSED_STATUS } from "@/lib/services/case.service";
 import { descreverRegistro, paredeDe, prazoUtil } from "@/lib/services/horasUteis";
 import { lerExpediente } from "@/lib/services/operacao.service";
@@ -1230,7 +1230,11 @@ export async function seguirPelasConversas(
       retorno") e tem mensagem do cliente depois dela fica "respondeu" — é o
       que conta em "Detratores que responderam".
     */
-    if (nps && !isEncerrado(nps.status)) {
+    /* Alguém desfez "respondeu" neste ciclo (21/12/2026): a correção vence a leitura. */
+    const corrigido = nps
+      ? (await prisma.npsNote.count({ where: { responseId: nps.id, body: { startsWith: INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO } } }).catch(() => 0)) > 0
+      : false;
+    if (nps && !isEncerrado(nps.status) && !corrigido) {
       const tentativas = await prisma.npsAttempt.findMany({ where: { responseId: nps.id }, select: { id: true, resultado: true, createdAt: true } });
       const ids = tentativasRespondidas(tentativas, msgs.filter((m) => m.em >= nps.respondedAt)).sort();
       if (ids.length) {

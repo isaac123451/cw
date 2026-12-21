@@ -12,6 +12,7 @@ import { CASES_TAG, WORKSPACE_TAG } from "@/lib/actions/tags";
 
 import {
   CHANNELS,
+  INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO,
   ETAPAS_PADRAO,
   isEncerrado,
   KINDS,
@@ -637,12 +638,49 @@ export async function marcarTentativaNpsRespondida(attemptId: string): Promise<{
       select: { resultado: true, responseId: true, response: { select: { status: true } } },
     });
     if (!t) return { ok: false, erro: "Esta tentativa não existe mais." };
-    if (isEncerrado(t.response.status)) return { ok: false, erro: "O ciclo já está encerrado." };
+    /* Vale também com o ciclo encerrado (21/12/2026): o encerrado entra em "Detratores que responderam". */
     if (t.resultado === "respondeu") return { ok: true };
     await quem.ctx.prisma.npsAttempt.update({ where: { id: attemptId }, data: { resultado: "respondeu" } });
     await quem.ctx.prisma.npsResponse.update({ where: { id: t.responseId }, data: { updatedAt: new Date() } });
   } catch (erro) {
     console.error("[nps] respondeu", erro);
+    return { ok: false, erro: "O banco não aceitou a gravação agora. Tente de novo em instantes." };
+  }
+
+  updateTag(WORKSPACE_TAG);
+  return { ok: true };
+}
+
+/**
+ * Desfazer "o cliente respondeu" (21/12/2026): "ser possível alterar o
+ * respondeu do NPS". A tentativa volta a "sem retorno" — vale com o ciclo
+ * aberto ou encerrado — e fica uma nota na ficha com quem desfez. A nota
+ * também segura a IA do dia: ela não marca "respondeu" de novo neste ciclo.
+ */
+export async function desfazerTentativaNpsRespondida(attemptId: string): Promise<{ ok: true } | Falha> {
+
+  const quem = await agente();
+  if ("erro" in quem) return { ok: false, erro: quem.erro! };
+
+  try {
+    const prisma = quem.ctx.prisma;
+    const t = await prisma.npsAttempt.findUnique({ where: { id: attemptId }, select: { resultado: true, responseId: true, channel: true, createdAt: true } });
+    if (!t) return { ok: false, erro: "Esta tentativa não existe mais." };
+    if (t.resultado !== "respondeu") return { ok: true };
+    const quando = t.createdAt.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", "");
+    await prisma.$transaction([
+      prisma.npsAttempt.update({ where: { id: attemptId }, data: { resultado: "sem-resposta" } }),
+      prisma.npsNote.create({
+        data: {
+          responseId: t.responseId,
+          actor: (await nomeDe(prisma, quem.ctx.userId)) || "Equipe",
+          body: `${INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO} da tentativa por ${t.channel} de ${quando}. A IA não volta a marcar "respondeu" neste ciclo.`,
+        },
+      }),
+      prisma.npsResponse.update({ where: { id: t.responseId }, data: { updatedAt: new Date() } }),
+    ]);
+  } catch (erro) {
+    console.error("[nps] desfazer respondeu", erro);
     return { ok: false, erro: "O banco não aceitou a gravação agora. Tente de novo em instantes." };
   }
 

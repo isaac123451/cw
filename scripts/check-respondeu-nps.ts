@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /**
  * O "respondeu" do NPS fica registrado e aparece?
  *
@@ -49,6 +50,18 @@ conferir("3 tentativas sem resposta: fecha", deveEncerrarSemRetorno(ciclo([t1, t
 conferir("3 tentativas, uma respondida: não fecha", deveEncerrarSemRetorno(ciclo([t1, { ...t2, resultado: "respondeu" }, t3]), agora).deve, false);
 conferir("30 dias contam da resposta, não da pesquisa", deveEncerrarSemRetorno(ciclo([{ ...t1, resultado: "respondeu" }], "2026-10-01T12:00:00.000Z"), agora).deve, false);
 conferir("30 dias sem fala nenhuma: fecha", deveEncerrarSemRetorno(ciclo([], "2026-10-01T12:00:00.000Z"), agora).deve, true);
+
+/* Desfazer "respondeu" (21/12/2026): a ficha grava a nota, e a IA do dia respeita. */
+{
+  const acoes = readFileSync("lib/actions/nps.ts", "utf8");
+  const ia = readFileSync("lib/services/iaDoDia.service.ts", "utf8");
+  const ficha = readFileSync("components/nps/ficha/ContatosDoNps.tsx", "utf8");
+  const desfazer = acoes.slice(acoes.indexOf("export async function desfazerTentativaNpsRespondida"), acoes.indexOf("export async function desfazerTentativaNpsRespondida") + 1500);
+  conferir("desfazer grava a nota com o marcador", desfazer.includes("${INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO}"), true);
+  conferir("desfazer vale com o ciclo encerrado (sem trava de encerrado)", desfazer.includes("isEncerrado"), false);
+  conferir("a IA do dia não marca respondeu em ciclo corrigido", ia.includes("startsWith: INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO") && ia.includes("!corrigido"), true);
+  conferir("a ficha mostra o botão Não respondeu", ficha.includes('desfazivel: a.resultado === "respondeu" ? a.id : undefined') && ficha.includes("Não respondeu"), true);
+}
 
 console.log(falhas ? `\n  ${falhas} falha(s).\n` : "\n  Tudo certo.\n");
 process.exit(falhas ? 1 : 0);

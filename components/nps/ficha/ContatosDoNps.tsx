@@ -20,7 +20,7 @@ import { tentativasNaJanela } from "@/lib/services/nps.service";
 import { descreverRegistro } from "@/lib/services/horasUteis";
 import { podeMarcarSemRetorno, quandoLiberaSemRetorno } from "@/lib/models/tratativa";
 import { useAgora } from "@/lib/hooks/useAgora";
-import { marcarTentativaNpsRespondida, marcarTentativaNpsSemRetorno } from "@/lib/actions/nps";
+import { desfazerTentativaNpsRespondida, marcarTentativaNpsRespondida, marcarTentativaNpsSemRetorno } from "@/lib/actions/nps";
 import { useNps } from "@/lib/context/NpsContext";
 import { useToast } from "@/lib/context/ToastContext";
 
@@ -38,6 +38,8 @@ interface Evento {
   aguardando?: string;
   /** A tentativa que ainda pode ser marcada como respondida. */
   respondivel?: string;
+  /** A tentativa marcada "respondeu", que dá para desfazer (21/12/2026). */
+  desfazivel?: string;
 }
 
 /**
@@ -71,8 +73,13 @@ export default function ContatosDoNps({ item, registrar }: { item: NpsResponseVi
       texto: temConteudo(a.note) ? a.note : undefined,
       quem: a.actor,
       aguardando: a.resultado === "aguardando" && !encerrado ? a.id : undefined,
-      /* A resposta costuma chegar depois do "sem retorno": dá para marcar a qualquer hora. */
-      respondivel: a.resultado !== "respondeu" && !encerrado ? a.id : undefined,
+      /*
+        A resposta costuma chegar depois do "sem retorno": dá para marcar a
+        qualquer hora — e, desde 21/12/2026, também desfazer, com o ciclo
+        aberto ou encerrado (o encerrado entra em "Detratores que responderam").
+      */
+      respondivel: a.resultado !== "respondeu" ? a.id : undefined,
+      desfazivel: a.resultado === "respondeu" ? a.id : undefined,
     })),
     ...(item.postContactAt
       ? [
@@ -122,6 +129,23 @@ export default function ContatosDoNps({ item, registrar }: { item: NpsResponseVi
       notify({ tone: "success", title: "Marcado: o cliente respondeu." });
     } catch {
       notify({ tone: "error", title: "Não foi marcado.", detail: "Tente de novo em instantes." });
+    } finally {
+      setMarcando(null);
+    }
+  }
+
+  async function naoRespondeu(id: string) {
+    setMarcando(id);
+    try {
+      const r = await desfazerTentativaNpsRespondida(id);
+      if (!r.ok) {
+        notify({ tone: "error", title: "Não foi alterado.", detail: r.erro });
+        return;
+      }
+      await recarregar();
+      notify({ tone: "success", title: "Alterado: o cliente não respondeu.", detail: "A IA não volta a marcar \"respondeu\" neste ciclo." });
+    } catch {
+      notify({ tone: "error", title: "Não foi alterado.", detail: "Tente de novo em instantes." });
     } finally {
       setMarcando(null);
     }
@@ -213,6 +237,18 @@ export default function ContatosDoNps({ item, registrar }: { item: NpsResponseVi
                     >
                       {marcando === e.respondivel && <Loader2 size={11} className="animate-spin" />}
                       O cliente respondeu
+                    </button>
+                  )}
+                  {e.desfazivel && (
+                    <button
+                      type="button"
+                      onClick={() => naoRespondeu(e.desfazivel!)}
+                      disabled={marcando !== null}
+                      title="Foi robô, engano ou outra pessoa: a tentativa volta a sem retorno"
+                      className="mt-1.5 mr-2 inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-200 hover:ring-zinc-300 disabled:opacity-50"
+                    >
+                      {marcando === e.desfazivel && <Loader2 size={11} className="animate-spin" />}
+                      Não respondeu
                     </button>
                   )}
                   {e.aguardando && agora && (

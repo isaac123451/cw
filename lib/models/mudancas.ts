@@ -46,6 +46,15 @@ export interface Mudanca {
 export const MUDANCAS: Mudanca[] = [
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
+    id: "desfazer-respondeu-do-nps",
+    dia: "2026-12-21",
+    tipo: "melhoria",
+    frente: "nps",
+    titulo: "Dá para alterar o \"respondeu\" do NPS",
+    texto: "Na ficha do NPS, a tentativa marcada \"o cliente respondeu\" ganhou o botão \"Não respondeu\": ela volta a sem retorno e fica uma nota com quem alterou. A IA do dia respeita a correção e não marca \"respondeu\" de novo naquele ciclo. Marcar e desfazer valem também com o ciclo encerrado, que entra em \"Detratores que responderam\".",
+    href: "/nps",
+  },
+  {
     id: "analise-do-nps-este-mes",
     dia: "2026-12-17",
     tipo: "melhoria",

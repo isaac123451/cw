@@ -306,6 +306,13 @@ export function quandoRespondeu(item: {
  * (ou já "sem retorno") e têm mensagem do cliente depois delas. Usado pela
  * IA do dia, que lê a conversa guardada do WhatsApp.
  */
+/**
+ * A nota que a ficha grava quando alguém desfaz "o cliente respondeu"
+ * (21/12/2026). Com ela no ciclo, a IA do dia para de marcar "respondeu"
+ * sozinha ali — a correção de quem atende vence a leitura da conversa.
+ */
+export const INICIO_DA_NOTA_DE_RESPONDEU_DESFEITO = "Desfez \"o cliente respondeu\"";
+
 export function tentativasRespondidas(
   tentativas: { id: string; resultado: string; createdAt: Date }[],
   mensagens: { de: string; em: Date | null; texto?: string | null }[]
