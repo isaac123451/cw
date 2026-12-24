@@ -1,7 +1,7 @@
 -- =====================================================================
--- CRM de reputação — banco no Supabase
--- Rodar no Supabase: SQL Editor > New query > colar tudo > Run.
--- Roda uma vez, num projeto novo. Não gasta crédito do Lovable.
+-- CRM de reputação — banco no Lovable Cloud (não precisa de conta no Supabase)
+-- Rodar no Lovable: Database > Manage > SQL editor > colar tudo > Run.
+-- Roda uma vez, num projeto novo, com o banco vazio.
 --
 -- Ideia central (o que o CW Reputação ensinou):
 --   CONTA (o restaurante) é o centro. Tudo pendura nela.
@@ -11,9 +11,6 @@
 --   INTERAÇÃO é a linha do tempo: tentativa, conversa, nota, troca de etapa.
 --   ETAPA é cadastro (não código), com um PAPEL fixo que as contas usam.
 -- =====================================================================
-
-create extension if not exists pgcrypto;
-create extension if not exists unaccent;
 
 -- ---------------------------------------------------------------------
 -- Tipos
@@ -51,21 +48,29 @@ create table perfis (
   criado_em timestamptz not null default now()
 );
 
--- Cria o perfil sozinho quando alguém se cadastra (o primeiro vira admin).
-create or replace function criar_perfil() returns trigger
+-- O perfil de quem entrou. O app chama `rpc('garantir_perfil')` depois do login.
+-- O PRIMEIRO a entrar vira admin ativo. Os outros nascem INATIVOS: não leem
+-- nada até um admin liberar em Cadastros > Pessoas — cadastro aberto não pode
+-- dar acesso a dado de cliente.
+create or replace function garantir_perfil() returns perfis
 language plpgsql security definer set search_path = public as $$
+declare u auth.users; p perfis; primeiro boolean;
 begin
-  insert into perfis (id, nome, email, papel)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data->>'nome', split_part(new.email, '@', 1)),
-    new.email,
-    case when (select count(*) from perfis) = 0 then 'admin'::papel_usuario else 'agente'::papel_usuario end
-  );
-  return new;
+  if auth.uid() is null then raise exception 'Entre para continuar.'; end if;
+  select * into p from perfis where id = auth.uid();
+  if found then return p; end if;
+  lock table perfis in share row exclusive mode;   -- dois "primeiros" ao mesmo tempo: só um vira admin
+  select not exists (select 1 from perfis) into primeiro;
+  select * into u from auth.users where id = auth.uid();
+  insert into perfis (id, nome, email, papel, ativo)
+  values (u.id, coalesce(nullif(u.raw_user_meta_data->>'nome', ''), split_part(u.email, '@', 1)), u.email,
+          case when primeiro then 'admin' else 'agente' end::papel_usuario, primeiro)
+  on conflict (id) do nothing;
+  select * into p from perfis where id = auth.uid();
+  return p;
 end $$;
-create trigger ao_criar_usuario after insert on auth.users
-  for each row execute function criar_perfil();
+revoke all on function garantir_perfil() from public;
+grant execute on function garantir_perfil() to authenticated;
 
 -- O papel de quem está logado — usado em todas as regras de acesso.
 create or replace function papel_atual() returns papel_usuario
@@ -386,7 +391,7 @@ begin
 end $$;
 
 alter table perfis enable row level security;
-create policy ler on perfis for select to authenticated using (true);
+create policy ler on perfis for select to authenticated using (papel_atual() is not null or id = auth.uid());
 -- Só admin muda perfil (inclusive papel): ninguém se promove sozinho.
 create policy gerir on perfis for update to authenticated using (papel_atual() = 'admin') with check (papel_atual() = 'admin');
 

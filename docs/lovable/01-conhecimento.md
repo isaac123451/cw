@@ -16,9 +16,9 @@ restaurante é um **contato**.
 
 ## Stack (não trocar)
 
-- React + Vite + TypeScript + Tailwind + shadcn/ui (o padrão do Lovable).
-- Supabase: banco, login (e-mail e senha), Edge Functions, cron.
-- **O banco já existe.** As tabelas foram criadas por SQL no Supabase. NÃO crie,
+- React + TypeScript + Tailwind + shadcn/ui, na estrutura com que o projeto nasceu.
+- Lovable Cloud (o banco embutido, base Supabase): dados, login (e-mail e senha), Edge Functions, secrets.
+- **O banco já existe.** As tabelas foram criadas no SQL editor (não há migration delas no código). NÃO crie,
   renomeie ou apague tabelas, colunas ou tipos. Se precisar de algo novo no
   banco, pare e me diga o SQL — eu rodo.
 - Use os tipos gerados do Supabase (`src/integrations/supabase/types.ts`).
@@ -38,6 +38,8 @@ restaurante é um **contato**.
   mudança de etapa (gravada pelo banco), resposta pública, avaliação.
 - `tarefas`, `metas`, `categorias` (subcategoria = `pai_id`), `causas_raiz`, `tags`, `paineis_ra`,
   `configuracoes` (linha única: expediente, feriados, prazos), `perfis` (papel: admin, gestor, agente, leitura), `auditoria`.
+- Depois do login, chame `supabase.rpc("garantir_perfil")`: cria o perfil. O primeiro vira admin; os demais
+  nascem com `ativo = false` e só veem "Aguardando liberação" até um admin ativar.
 - Acesso: RLS no banco. Todo logado lê; agente+ escreve; gestor+ mexe em cadastros; só admin muda papel.
 
 ## As regras de negócio JÁ EXISTEM — não reescreva

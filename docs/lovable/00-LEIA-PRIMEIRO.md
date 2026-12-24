@@ -9,7 +9,7 @@ importação de dados, correções grandes) é feito fora dele, sem gastar créd
 
 | Arquivo | O que é | Gasta crédito? |
 |---|---|---|
-| `02-banco.sql` | O banco inteiro: tabelas, acesso por papel, gatilhos, etapas de partida. Testado. | Não — roda no Supabase |
+| `02-banco.sql` | O banco inteiro: tabelas, acesso por papel, gatilhos, etapas de partida. Testado. | Não é prompt — você cola no SQL editor do Lovable |
 | `01-conhecimento.md` | O texto para colar no Knowledge do projeto | Não |
 | `regras/` | 17 arquivos com as regras que já funcionam (índice do RA, horas úteis, NPS, SLA, previsão, robô x gente, confiança) + o adaptador para o banco novo. 7,6 mil linhas, compilam sozinhas. | Não — vai pelo GitHub |
 | `03-prompts.md` | Os 8 prompts, em ordem, cada um com "Pronto quando" | Sim — é aqui que o crédito vai |
@@ -31,16 +31,17 @@ importação de dados, correções grandes) é feito fora dele, sem gastar créd
 
 ## Passo a passo
 
-1. **Supabase novo.** Crie um projeto novo no Supabase (não use o do CW Reputação — ele é a produção de hoje).
-   SQL Editor → cole `02-banco.sql` → Run. Em Authentication → Providers, deixe só e-mail.
-2. **Projeto no Lovable.** Crie o projeto e, antes de qualquer prompt:
-   - conecte o **Supabase** (o projeto do passo 1);
-   - conecte o **GitHub** (Lovable cria o repositório e sincroniza nos dois sentidos);
-   - cole `01-conhecimento.md` no **Knowledge** do projeto.
-3. **Primeiro prompt só para ligar.** Mande apenas: "Crie uma página inicial vazia escrito CRM. Não crie tabelas." — é para o repositório nascer com a estrutura padrão do Lovable.
+1. **Projeto no Lovable, no workspace da empresa.** Primeiro prompt, só para nascer:
+   "Crie uma página inicial vazia escrito CRM e ative o Lovable Cloud. Não crie tabelas."
+   O Cloud é o banco embutido: **não precisa de conta nem de e-mail no Supabase**.
+   Confira quem do workspace enxerga o projeto — ele vai guardar dado de cliente.
+2. **O banco.** Database → Manage → SQL editor → cole `02-banco.sql` inteiro → Run.
+3. **Knowledge e GitHub.** Cole `01-conhecimento.md` no Knowledge do projeto e conecte o GitHub.
+   Precisa de uma conta do GitHub; se o workspace ainda não tiver conexão, um dono ou admin dele tem que criar.
+   Entre você primeiro no app: o primeiro login vira admin.
 4. **As regras pelo GitHub (eu faço).** Me passe o endereço do repositório. Eu copio `regras/` para `src/lib/regras/` e mando o commit — o Lovable recebe sozinho. Zero crédito.
 5. **Os prompts de `03-prompts.md`, um por vez.** Teste o "Pronto quando" antes do próximo.
-6. **Os dados (eu faço).** Com o núcleo de pé, escrevo o script que lê o banco do CW Reputação e grava no novo (contas, contatos, casos, RA, NPS, linha do tempo). Roda aqui, não no Lovable. Você confere e roda.
+6. **Os dados (eu faço).** Com o núcleo de pé, gero arquivos SQL com os dados do CW Reputação (contas, contatos, casos, RA, NPS, linha do tempo), em partes, e você cola no SQL editor. O Lovable Cloud não tem importação de arquivo nem conexão direta de fora, por isso o caminho é este.
 
 ## Como gastar pouco crédito
 
@@ -53,6 +54,13 @@ importação de dados, correções grandes) é feito fora dele, sem gastar créd
 7. **Erro: cole o texto exato** (modelo no fim de `03-prompts.md`). "Não funciona" faz o Lovable adivinhar.
 8. **Correção grande, refatoração, script: comigo.** Pelo GitHub eu altero o código daqui e o Lovable sincroniza. Use o Lovable para o que é tela.
 9. **Teste antes do próximo prompt.** Erro descoberto três telas depois custa três vezes.
+
+## O que saber do Lovable Cloud
+
+- O uso do banco sai dos créditos do workspace, com uma cota mensal incluída no plano. Se os créditos da empresa acabarem, o app **pausa** — combine com quem cuida do workspace.
+- Dá para exportar o banco inteiro (Database → Manage → Settings → Export data) e levar para outro lugar depois. Não é um clique, mas você não fica preso.
+- "Remove database" apaga tudo, inclusive os backups. Não use.
+- O que roda no SQL editor não vira arquivo no código: guarde todo SQL novo junto do `02-banco.sql`.
 
 ## Dicas para ficar bem feito
 

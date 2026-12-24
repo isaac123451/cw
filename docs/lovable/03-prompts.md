@@ -14,9 +14,9 @@ Antes do prompt 1: o banco já rodou (`02-banco.sql`), o Knowledge já foi colad
 ## Prompt 1 — Base: login, menu, layout
 
 ```
-Crie a base do app usando o Supabase que já está conectado. NÃO crie tabelas nem migrations: o banco já existe (ver Knowledge).
+Crie a base do app usando o Lovable Cloud deste projeto. NÃO crie tabelas nem migrations: o banco já existe (ver Knowledge). Primeiro atualize os tipos do banco e me liste as tabelas que encontrou.
 
-1. Login com e-mail e senha (Supabase Auth) e cadastro com nome (vai em user_metadata.nome — o banco cria o perfil sozinho). Recuperar senha por e-mail.
+1. Login com e-mail e senha (Supabase Auth) e cadastro com nome (vai em user_metadata.nome). Depois de entrar, chame `supabase.rpc("garantir_perfil")`. Se o perfil vier com ativo = false, mostre só a tela "Aguardando liberação de um administrador" e o botão Sair. Recuperar senha por e-mail.
 2. Rotas protegidas: quem não está logado vai para /entrar. Leia o perfil em `perfis` (nome, papel) e guarde num contexto `useSessao()`.
 3. Layout: barra lateral fixa à esquerda com: Meu dia, Contas, Reclame Aqui, NPS, Redes, Google, Tarefas, Análise, Cadastros (só gestor/admin). Topo com busca global (placeholder por enquanto) e o nome da pessoa com menu "Sair".
 4. Cada item do menu abre uma página vazia com o título e o texto "Em construção" — só a navegação agora.
@@ -25,7 +25,7 @@ Crie a base do app usando o Supabase que já está conectado. NÃO crie tabelas 
 Visual conforme o Knowledge. Não faça nada além disso.
 ```
 
-**Pronto quando:** você cria a conta, entra, vê o menu, navega por todas as páginas e sai. O primeiro usuário aparece como admin em `perfis`.
+**Pronto quando:** você cria a conta, entra, vê o menu, navega por todas as páginas e sai. O primeiro usuário é admin; um segundo cadastro de teste cai em "Aguardando liberação" e não vê nada.
 
 ---
 
