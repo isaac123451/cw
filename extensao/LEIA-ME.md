@@ -329,6 +329,12 @@ rótulo vira "confirmado" sem mudar uma linha de código.
   lista de reclamações e a página de cada uma que falta no quadro. É a
   mesma página que qualquer pessoa vê sem login.
 - **ManyChat:** um telefone visível, quando existe.
+- **Perfil da Cardápio Web no Google Maps:** com a página aberta por você,
+  as avaliações que estão na tela (nota, nome, texto, data e a nossa
+  resposta). O botão *Trazer do Google*, na plataforma, abre o perfil, rola
+  a lista até o fim, lê todas, fecha a aba e volta. A extensão não visita o
+  Google por conta própria. Outros lugares do Maps são ignorados. Sem
+  entrar na conta do Google, ele mostra só as primeiras, e ela avisa.
 - **Google Sheets (planilha das Redes):** só quando alguém aperta *Ler
   para as Redes*, a aba aberta como CSV — o mesmo arquivo de *Arquivo ›
   Fazer download › CSV*, pedido ao Google com a sessão de quem está vendo
@@ -357,6 +363,9 @@ e deixou de ser verdade quando a conversa passou a ser guardada):
   pausar por conversa.
 - **Sozinho, a cada 30 min:** o que o vigia leu da página pública do
   Reclame Aqui.
+- **Sozinho, com o perfil da Cardápio Web aberto no Google Maps:** as
+  avaliações que aparecem na tela. No servidor entra só o que é novo ou
+  mudou.
 - **Só com um clique:** a reclamação que você confirma na prévia;
   "Guardar a conversa" de quem não é conhecido; o resumo e a leitura com
   IA; a transcrição de um áudio (o arquivo vai ao servidor, e dele à IA

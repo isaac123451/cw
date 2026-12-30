@@ -44,6 +44,17 @@ export interface Mudanca {
 }
 
 export const MUDANCAS: Mudanca[] = [
+  /* ---------------- o Google pela extensão (30/12, 1.2.0) ---------------- */
+  {
+    id: "google-entra-sozinho",
+    dia: "2026-12-30",
+    tipo: "novo",
+    frente: "extensao",
+    titulo: "Perfil do Google aberto, avaliação guardada",
+    texto:
+      "Com o CW Reputação novo, o perfil da Cardápio Web aberto no Google Maps já manda as avaliações que aparecem na tela. Lá, o botão Trazer do Google abre o perfil, lê todas e volta sozinho.",
+    href: "/extensao",
+  },
   /* ---------------- contas conferidas (30/12, 1.1.99) ---------------- */
   {
     id: "tempo-de-resposta-real",

@@ -11,8 +11,8 @@
  * diretamente: ela não sabe o id dela, que numa extensão descompactada
  * muda de máquina para máquina. Esta ponte escuta a página e repassa.
  *
- * **Repassa pouco, de propósito:** ler o portal e dizer como foi a última
- * leitura. Nada de sessão, cookie ou dado de consumidor passa por aqui —
+ * **Repassa pouco, de propósito:** ler o portal, dizer como foi a última
+ * leitura e trazer as avaliações do Google. Nada de sessão, cookie ou dado de consumidor passa por aqui —
  * quem grava continua sendo o servidor, com a sessão de sempre.
  *
  * Nada no DOM da página: um atributo no `<html>` faria o React acusar
@@ -24,7 +24,7 @@
 
   const VERSAO = chrome.runtime.getManifest().version;
 
-  const REPASSADOS = new Set(["vigiaAgora", "vigiaEstado", "atualizarAgora"]);
+  const REPASSADOS = new Set(["vigiaAgora", "vigiaEstado", "atualizarAgora", "trazerDoGoogle"]);
 
   function responder(id, resposta) {
     window.postMessage(

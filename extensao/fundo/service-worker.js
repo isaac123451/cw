@@ -467,7 +467,45 @@ escopo?.addEventListener("unhandledrejection", (evento) => {
   relatarErro({ onde: "service-worker", mensagem: motivo?.message ?? String(motivo), pilha: motivo?.stack });
 });
 
-async function tratar(mensagem) {
+/** O perfil da Cardápio Web no Google. É o mesmo endereço da tela Google da plataforma. */
+const PERFIL_NO_GOOGLE =
+  "https://www.google.com/maps/place/?q=place_id:ChIJsWy04BRTCgcRJljoWJPHBt8";
+
+/**
+ * Trazer as avaliações do Google (30/12/2026).
+ *
+ * Só no clique do botão da plataforma: abre o perfil na frente da pessoa, a página é
+ * lida ali mesmo (`conteudo/google-mapa.js`) e a aba volta para quem pediu. Se algo
+ * não der certo, a aba do Google fica aberta, com o recado dela na tela.
+ */
+async function trazerDoGoogle(deOnde) {
+  const aba = await chrome.tabs.create({
+    url: PERFIL_NO_GOOGLE,
+    ...(deOnde?.id ? { openerTabId: deOnde.id } : {}),
+  });
+  const falar = (m) => chrome.tabs.sendMessage(aba.id, m).catch(() => null);
+
+  /* O Maps troca o endereço duas vezes antes de mostrar o perfil. */
+  let pronto = null;
+  for (let i = 0; i < 30 && !pronto?.ok; i += 1) {
+    await new Promise((r) => setTimeout(r, 700));
+    pronto = await falar({ tipo: "googlePronto" });
+  }
+  if (!pronto?.ok)
+    return { ok: false, erro: "O perfil do Google não abriu a tempo. Tente de novo." };
+
+  const lida = await falar({ tipo: "googleTrazerTodas" });
+  if (!lida?.ok)
+    return { ok: false, erro: lida?.erro ?? "A aba do Google fechou antes do fim da leitura." };
+
+  /* Um instante para a pessoa ver o resultado, e volta para a plataforma. */
+  await new Promise((r) => setTimeout(r, 900));
+  await chrome.tabs.remove(aba.id).catch(() => undefined);
+  if (deOnde?.id) await chrome.tabs.update(deOnde.id, { active: true }).catch(() => undefined);
+  return { ok: true, dados: lida.dados };
+}
+
+async function tratar(mensagem, deOnde) {
 
   if (mensagem?.tipo === "erroDaExtensao") {
     relatarErro({ onde: String(mensagem.onde ?? "conteudo").slice(0, 80), mensagem: mensagem.mensagem, pilha: mensagem.pilha });
@@ -1305,6 +1343,10 @@ async function tratar(mensagem) {
    * mesmo serviço que a tela de Avaliações usa — a extensão só leva
    * os quatro campos do cartão.
    */
+  if (mensagem?.tipo === "trazerDoGoogle") return trazerDoGoogle(deOnde);
+  /* A leitura em curso avisa que está viva: o service worker dorme depois de 30 s parado. */
+  if (mensagem?.tipo === "googleAndando") return { ok: true };
+
   if (mensagem?.tipo === "registrarAvaliacaoGoogle") {
 
     const dados = await chamar(
@@ -1375,9 +1417,9 @@ async function tratar(mensagem) {
 }
 
 chrome.runtime.onMessage.addListener(
-  (mensagem, _remetente, responder) => {
+  (mensagem, remetente, responder) => {
 
-    tratar(mensagem)
+    tratar(mensagem, remetente?.tab)
       .then(responder)
       .catch((erro) =>
         responder({
