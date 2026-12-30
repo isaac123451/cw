@@ -44,6 +44,27 @@ export interface Mudanca {
 }
 
 export const MUDANCAS: Mudanca[] = [
+  /* ---------------- contas conferidas (30/12, 1.1.99) ---------------- */
+  {
+    id: "tempo-de-resposta-real",
+    dia: "2026-12-30",
+    tipo: "correcao",
+    frente: "reclame-aqui",
+    titulo: "O tempo de resposta está certo",
+    texto:
+      "Reclamação sem o tempo gravado ficava de fora, e a média mostrava 6 dias. Agora vale a diferença entre as datas, como no portal: 16,7 dias.",
+    href: "/reclame-aqui/graficos",
+  },
+  {
+    id: "retencao-sem-consumidor",
+    dia: "2026-12-30",
+    tipo: "correcao",
+    frente: "plataforma",
+    titulo: "A Retenção não conta mais quem comprou no restaurante",
+    texto:
+      "Quem pedia o cancelamento de uma pizza que não chegou contava como cliente nosso, e um \"já migrei seu contato\" escrito por nós contava como cancelamento. Os dois saíram da taxa.",
+    href: "/retencao",
+  },
   /* ---------------- a extensão nova (30/12, 1.1.98) ---------------- */
   {
     id: "extensao-no-lovable",
