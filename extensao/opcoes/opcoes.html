@@ -2,510 +2,182 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>CW Reputação — opções</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Opções da extensão · CW Reputação</title>
+    <link rel="icon" href="../icones/marca.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../comum/tema.css" />
     <style>
-      /* A mesma fonte da aplicação, empacotada com a extensão. */
-      @font-face {
-        font-family: "CW Geist";
-        src: url("../fontes/Geist-Variable.woff2") format("woff2");
-        font-weight: 100 900;
-        font-display: swap;
-      }
+      .pagina { max-width: 720px; margin: 0 auto; padding: 34px 20px 70px; }
+      .cabeca { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
+      .cabeca .marca { width: 42px; height: 42px; border-radius: 13px; }
+      h1 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -.025em; line-height: 1.25; }
 
-      :root {
-        --roxo: #5b2a86;
-        --violeta: #7b3fbf;
-        --laranja: #f9a11b;
-        --fundo: #ffffff;
-        --superficie: #fafafa;
-        --borda: #e4e4e7;
-        --texto: #18181b;
-        --fraco: #71717a;
-        --perigo: #dc2626;
-        --ok: #15803d;
-      }
+      section { padding: 6px 18px 8px; margin-top: 14px; animation: chega .3s var(--curva) both; }
+      section:nth-of-type(2) { animation-delay: .04s; }
+      section:nth-of-type(3) { animation-delay: .08s; }
+      section:nth-of-type(n + 4) { animation-delay: .11s; }
+      h2 { margin: 12px 0 4px; font-size: 14.5px; font-weight: 650; letter-spacing: -.015em; }
 
-      /*
-        Escuro em dois lugares: uma vez seguindo o sistema (só quando o
-        tema está no automático) e outra na escolha explícita. Sem essa
-        separação, "claro" num sistema escuro não teria efeito.
-      */
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-tema="claro"]) {
-          --fundo: #16171b;
-          --superficie: #1e1f25;
-          --borda: #31333c;
-          --texto: #f1f1f4;
-          --fraco: #9a9ba5;
-          --perigo: #f87171;
-          --ok: #4ade80;
-          --violeta: #a97bea;
-        }
-      }
+      .casas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+      .casa { display: block; padding: 13px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); color: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+      .casa:hover { border-color: var(--violeta); }
+      .casa b { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; }
+      .casa b::before { content: ""; flex: none; width: 14px; height: 14px; border: 1.5px solid var(--borda); border-radius: 50%; }
+      .casa span { display: block; margin: 3px 0 0 21px; font-size: 12px; color: var(--fraco); overflow-wrap: anywhere; }
+      .casa[aria-checked="true"] { border-color: var(--violeta); background: var(--lilas); }
+      .casa[aria-checked="true"] b::before { border: 4.5px solid var(--violeta); }
 
-      :root[data-tema="escuro"] {
-        --fundo: #16171b;
-        --superficie: #1e1f25;
-        --borda: #31333c;
-        --texto: #f1f1f4;
-        --fraco: #9a9ba5;
-        --perigo: #f87171;
-        --ok: #4ade80;
-        --violeta: #a97bea;
-      }
+      .outro { display: flex; gap: 8px; margin-bottom: 12px; }
+      .outro[hidden] { display: none; }
+      .outro input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 10px; background: var(--fundo); color: var(--texto); font-size: 13px; }
 
-      * { box-sizing: border-box; }
+      .ligacao { display: flex; align-items: center; gap: 12px; margin: 0 -18px -8px; padding: 13px 18px; border-top: 1px solid var(--borda); border-radius: 0 0 14px 14px; background: var(--superficie); }
+      .ligacao p { flex: 1; font-size: 13px; line-height: 1.45; }
+      .ligacao p b { display: block; font-weight: 600; }
+      .ligacao p span { color: var(--fraco); font-size: 12.5px; }
+      .ligacao::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--borda); }
+      .ligacao[data-estado="bom"]::before { background: #22b573; }
+      .ligacao[data-estado="ruim"]::before { background: var(--laranja); }
 
-      body {
-        margin: 0;
-        padding: 0 20px 60px;
-        background: var(--fundo);
-        color: var(--texto);
-        font-family: "CW Geist", ui-sans-serif, -apple-system,
-          BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-        font-size: 14px;
-        line-height: 1.55;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
+      .temas { display: inline-flex; gap: 2px; margin: 8px 0 12px; padding: 3px; border-radius: 11px; background: color-mix(in srgb, var(--fraco) 13%, transparent); }
+      .temas button { min-height: 30px; padding: 0 16px; border: none; border-radius: 8px; background: none; color: var(--fraco); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background .2s var(--curva), color .15s ease; }
+      .temas button[aria-pressed="true"] { background: var(--fundo); color: var(--texto); box-shadow: 0 1px 2px rgba(45, 25, 75, .12); }
 
-      .temas { display: flex; gap: 6px; }
+      .opcao { display: flex; align-items: center; gap: 18px; padding: 12px 0; cursor: pointer; }
+      .opcao + .opcao { border-top: 1px solid var(--borda); }
+      .opcao > span { flex: 1; font-size: 12.5px; line-height: 1.45; color: var(--fraco); }
+      .opcao b { display: block; font-size: 13.5px; font-weight: 500; color: var(--texto); }
+      .chave { appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--fraco) 34%, transparent); cursor: pointer; transition: background .2s var(--curva); }
+      .chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--curva); }
+      .chave:checked { background: var(--roxo); }
+      .chave:checked::after { transform: translateX(16px); }
 
-      .temas button {
-        flex: 1;
-        background: var(--fundo);
-        color: var(--texto);
-        border: 1px solid var(--borda);
-        font-weight: 500;
-      }
+      details { padding: 11px 0; }
+      details + details { border-top: 1px solid var(--borda); }
+      summary { font-size: 13.5px; font-weight: 500; cursor: pointer; }
+      details p { margin: 6px 0 2px; font-size: 12.5px; color: var(--suave); }
 
-      .temas button[aria-pressed="true"] {
-        border-color: var(--violeta);
-        color: var(--violeta);
-        background: color-mix(in srgb, var(--violeta) 10%, transparent);
-        font-weight: 600;
-      }
-
-      .folha { max-width: 620px; margin: 0 auto; }
-
-      header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 28px 0 22px;
-      }
-
-      header svg { width: 34px; height: 34px; color: var(--roxo); }
-      header h1 { font-size: 19px; margin: 0; }
-      header p { margin: 2px 0 0; color: var(--fraco); font-size: 12.5px; }
-
-      section {
-        border: 1px solid var(--borda);
-        border-radius: 12px;
-        padding: 16px 18px;
-        background: var(--superficie);
-        margin-bottom: 16px;
-      }
-
-      h2 {
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: .8px;
-        color: var(--fraco);
-        margin: 0 0 10px;
-      }
-
-      label { display: block; font-weight: 600; margin-bottom: 4px; }
-
-      .ajuda {
-        color: var(--fraco);
-        font-size: 12.5px;
-        margin: 0 0 10px;
-      }
-
-      input[type="text"] {
-        width: 100%;
-        padding: 9px 11px;
-        border: 1px solid var(--borda);
-        border-radius: 9px;
-        background: var(--fundo);
-        color: var(--texto);
-        font-size: 13.5px;
-        font-family: inherit;
-      }
-
-      input[type="text"]:focus {
-        outline: 2px solid var(--violeta);
-        outline-offset: -1px;
-      }
-
-      .linha { display: flex; gap: 8px; margin-top: 10px; }
-
-      button {
-        border: none;
-        border-radius: 9px;
-        padding: 9px 16px;
-        background: var(--roxo);
-        color: #fff;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      button.secundario {
-        background: transparent;
-        color: var(--texto);
-        border: 1px solid var(--borda);
-      }
-
-      .aviso {
-        margin-top: 12px;
-        border-radius: 9px;
-        padding: 9px 11px;
-        font-size: 12.5px;
-        display: none;
-      }
-
-      .aviso.mostrar { display: block; }
-      .aviso.ok {
-        background: rgba(21, 128, 61, .12);
-        color: var(--ok);
-      }
-      .aviso.erro {
-        background: rgba(220, 38, 38, .12);
-        color: var(--perigo);
-      }
-
-      .opcao {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-        padding: 9px 0;
-        border-top: 1px solid var(--borda);
-      }
-
-      .opcao:first-of-type { border-top: none; padding-top: 0; }
-      .opcao input { margin-top: 3px; }
-      .opcao label { margin: 0; }
-      .opcao .ajuda { margin: 0; }
-
-      ul { margin: 6px 0 0; padding-left: 18px; color: var(--fraco); }
-      li { margin-bottom: 4px; font-size: 12.5px; }
-      code {
-        background: rgba(123, 63, 191, .12);
-        color: var(--violeta);
-        padding: 1px 5px;
-        border-radius: 5px;
-        font-size: 12px;
-      }
+      #aviso { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px); padding: 9px 15px; border-radius: 12px; background: #1d1626; color: #fff; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .25s var(--curva); }
+      #aviso.mostrar { opacity: 1; transform: translate(-50%, 0); }
+      #aviso.erro { background: #be123c; }
     </style>
   </head>
 
   <body>
-    <div class="folha">
-      <header>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"
-                stroke="currentColor" stroke-width="2" />
-          <circle cx="12" cy="10.8" r="3.5" fill="#F9A11B" />
-          <path d="M7.4 16.5c1.2 1.3 2.8 2 4.6 2s3.4-.7 4.6-2"
-                stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" />
-        </svg>
-        <span>
-          <h1>CW Reputação — painel de contexto</h1>
-          <p>O cliente ao lado da conversa, a reclamação entrando sozinha, e nada enviado por você sem você.</p>
-        </span>
-      </header>
-
-      <section>
-        <h2>Endereço da aplicação</h2>
-
-        <label for="base">Onde o CW Reputação está no ar</label>
-
-        <p class="ajuda">
-          O endereço que você usa no navegador — por exemplo
-          <code>https://cw-rho-eight.vercel.app</code>. Em
-          desenvolvimento, <code>http://localhost:3000</code>.
-          Ao salvar, o navegador vai pedir sua autorização para a
-          extensão acessar esse endereço.
-        </p>
-
-        <input id="base" type="text" spellcheck="false"
-               placeholder="https://..." />
-
-        <div class="linha">
-          <button id="salvar" type="button">
-            Salvar e conectar
-          </button>
-          <button id="testar" class="secundario" type="button">
-            Testar conexão
-          </button>
+    <div class="pagina">
+      <div class="cabeca">
+        <img class="marca" src="../icones/marca.svg" alt="" />
+        <div>
+          <h1>Opções da extensão</h1>
+          <div class="estado-linha" id="versao"></div>
         </div>
+      </div>
 
-        <div id="aviso" class="aviso"></div>
+      <section class="cartao">
+        <h2>Qual CW Reputação você usa</h2>
+        <div class="casas" id="casas" role="radiogroup" aria-label="Qual CW Reputação você usa"></div>
+        <div class="outro" id="outro" hidden>
+          <input id="base" type="text" spellcheck="false" placeholder="https://" aria-label="Endereço do CW Reputação" />
+          <button id="salvar" class="acao" type="button">Usar este</button>
+        </div>
+        <div class="ligacao" id="ligacao" role="status">
+          <p id="ligacao-texto"><b>Conferindo…</b></p>
+          <button id="resolver" class="acao" type="button" hidden></button>
+          <button id="testar" class="botao" type="button">Testar</button>
+        </div>
       </section>
 
-      <section>
-        <h2>Aparência</h2>
-
-        <label>Tema do painel</label>
-
-        <p class="ajuda">
-          Vale para o painel injetado nos sites, para esta tela e para o
-          popup do ícone. No automático, segue o tema do sistema — que é
-          o que a maioria quer até o dia em que o WhatsApp está escuro e
-          o Hugme claro.
-        </p>
-
+      <section class="cartao">
+        <h2>Tema</h2>
         <div class="temas">
-          <button type="button" data-tema="auto">Automático</button>
           <button type="button" data-tema="claro">Claro</button>
           <button type="button" data-tema="escuro">Escuro</button>
+          <button type="button" data-tema="auto">Do sistema</button>
         </div>
       </section>
 
-      <section>
-        <h2>O painel</h2>
-        <p class="ajuda" style="margin-top:-4px">Valem para a gaveta em qualquer site.</p>
-
-        <div class="opcao">
-          <input id="autoAbrir" type="checkbox" />
-          <span>
-            <label for="autoAbrir">Abrir o painel sozinho</label>
-            <p class="ajuda">
-              Ao entrar numa conversa reconhecida, a gaveta abre sem
-              clique. Desligado, só o contador no botão avisa que existe
-              algo daquele contato.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="empurrar" type="checkbox" />
-          <span>
-            <label for="empurrar">Empurrar a página ao abrir</label>
-            <p class="ajuda">
-              Com a gaveta ancorada à direita, o site se redesenha mais
-              estreito em vez de ficar coberto — é o que faz qualquer
-              barra lateral de navegador. Desligado, a gaveta fica por
-              cima. Não vale quando a gaveta está solta do canto.
-            </p>
-          </span>
-        </div>
-
+      <section class="cartao">
+        <h2>No WhatsApp</h2>
+        <label class="opcao" for="autoAbrir">
+          <span><b>Abrir o painel sozinho</b>Ao entrar na conversa de quem já tem ficha.</span>
+          <input id="autoAbrir" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="empurrar">
+          <span><b>Encolher a página com o painel aberto</b>A conversa fica ao lado, sem ser coberta.</span>
+          <input id="empurrar" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="cartaoNoWhatsapp">
+          <span><b>Cartão do caso na conversa</b>Um resumo pequeno no canto, com o prazo e o que falta.</span>
+          <input id="cartaoNoWhatsapp" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="revisaoDaMensagem">
+          <span><b>Revisar a mensagem enquanto escrevo</b>Português, o que pode piorar a conversa e o Melhorar com IA.</span>
+          <input id="revisaoDaMensagem" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="etiquetasLista">
+          <span><b>Etiquetas na lista de conversas</b>Reclame Aqui, Redes ou Detrator, ao lado do nome.</span>
+          <input id="etiquetasLista" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="esperaNoMeuDia">
+          <span><b>Quem espera resposta vai para o Meu dia</b>Só o nome e há quantos minutos. Nunca a mensagem.</span>
+          <input id="esperaNoMeuDia" type="checkbox" class="chave" />
+        </label>
       </section>
 
-      <section>
-        <h2>No WhatsApp Web</h2>
-        <p class="ajuda" style="margin-top:-4px">O que aparece na lista de conversas.</p>
-
-        <div class="opcao">
-          <input id="revisaoDaMensagem" type="checkbox" />
-          <span>
-            <label for="revisaoDaMensagem">Revisar a mensagem enquanto escrevo</label>
-            <p class="ajuda">
-              Acima da caixa de escrita: correção de português, o que pode piorar a
-              relação com o cliente, dica de retenção quando ele fala em cancelar e o
-              botão &quot;Melhorar com IA&quot;. Nada é enviado sozinho.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="cartaoNoWhatsapp" type="checkbox" />
-          <span>
-            <label for="cartaoNoWhatsapp">Cartão do caso na conversa</label>
-            <p class="ajuda">
-              Um cartão pequeno no canto quando o cliente da conversa tem reclamação
-              ou NPS em aberto: prioridade, prazo e o que falta. O painel completo
-              fica a um clique.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="etiquetasLista" type="checkbox" />
-          <span>
-            <label for="etiquetasLista">Etiquetas na lista de conversas</label>
-            <p class="ajuda">
-              Ao lado do nome, no WhatsApp: &quot;Reclame Aqui&quot;,
-              &quot;Redes sociais&quot;, &quot;Detrator · NPS&quot;. A extensão
-              pergunta ao CW só pelo nome que a lista mostra (ou o número,
-              quando o contato não está salvo) — nunca pela mensagem.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="esperaNoMeuDia" type="checkbox" />
-          <span>
-            <label for="esperaNoMeuDia">Conversas sem resposta no Meu dia</label>
-            <p class="ajuda">
-              Com o WhatsApp Web aberto, quem espera a nossa resposta vira
-              aviso e item no Meu dia, na ordem da prioridade. Vai ao CW só o
-              nome que a lista mostra (ou o número) e há quantos minutos —
-              nunca a mensagem.
-            </p>
-          </span>
-        </div>
-
+      <section class="cartao">
+        <h2>No Reclame Aqui</h2>
+        <label class="opcao" for="vigia">
+          <span><b>Vigia do Reclame Aqui</b>Confere a página da Cardápio Web a cada meia hora e põe no quadro o que falta.</span>
+          <input id="vigia" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="completarSozinho">
+          <span><b>Completar a ficha ao abrir a reclamação</b>Nome, contato e CPF que estão vazios. O que já está preenchido não muda.</span>
+          <input id="completarSozinho" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="iaDoDia">
+          <span><b>Rotina com a plataforma fechada</b>A cada meia hora, a rotina do dia e a IA seguem trabalhando.</span>
+          <input id="iaDoDia" type="checkbox" class="chave" />
+        </label>
       </section>
 
-      <section>
-        <h2>Reclame Aqui</h2>
-        <p class="ajuda" style="margin-top:-4px">Como as reclamações entram e se completam no quadro.</p>
-
-        <div class="opcao">
-          <input id="vigia" type="checkbox" />
-          <span>
-            <label for="vigia">Vigia do Reclame Aqui</label>
-            <p class="ajuda">
-              Quando a plataforma é aberta, confere a lista pública da
-              Cardápio Web no Reclame Aqui e põe no quadro, na coluna
-              Novo, as reclamações que ainda não estão lá — e completa
-              a resposta pública e a avaliação quando o portal está à
-              frente. Com o Chrome aberto, repete sozinho a cada meia
-              hora; se o portal pedir verificação, espera. O botão
-              <strong>Ler o Reclame Aqui</strong>, na barra do quadro,
-              lê na hora mesmo com isto desligado. Quando a leitura
-              sozinha não passa, abra a página no Reclame Aqui e use
-              <strong>Enviar ao CW</strong>, no canto de baixo à direita:
-              manda o que está na aba aberta. Só grava com acesso
-              de agente, e nunca sobrescreve o que a operação fez.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="iaDoDia" type="checkbox" />
-          <span>
-            <label for="iaDoDia">IA do dia com a plataforma fechada</label>
-            <p class="ajuda">
-              A cada meia hora, junto com o vigia, a IA lê o que mudou
-              (conversas, Reclame Aqui, agenda) e cria ou conclui as suas
-              atividades. Um aviso só, das 8h às 20h, diz o que ela fez;
-              conferir ou desfazer fica no Meu dia.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="completarSozinho" type="checkbox" />
-          <span>
-            <label for="completarSozinho">Completar o quadro ao abrir a reclamação</label>
-            <p class="ajuda">
-              Na área da empresa, abrir uma reclamação já grava no quadro o
-              nome, o contato e o CPF/CNPJ que estiverem faltando lá — só o
-              que está vazio; nada preenchido é trocado. Um aviso diz o que
-              entrou. Desligado, aparece a caixa com o botão.
-            </p>
-          </span>
-        </div>
-
-      </section>
-
-      <section>
+      <section class="cartao">
         <h2>Avisos</h2>
-        <p class="ajuda" style="margin-top:-4px">Notificações do navegador e o número no ícone.</p>
-
-        <div class="opcao">
-          <input id="contador" type="checkbox" />
-          <span>
-            <label for="contador">Contador no ícone</label>
-            <p class="ajuda">
-              Número de pendências graves no ícone da extensão,
-              atualizado a cada 30 minutos.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="prazos" type="checkbox" />
-          <span>
-            <label for="prazos">Prazo estourando avisa</label>
-            <p class="ajuda">
-              Uma notificação quando o prazo de um caso seu (ou sem
-              responsável) entra em atenção — vence hoje ou falta pouco — e
-              outra quando estoura. Das 8h às 20h; três ou mais de uma vez
-              chegam juntos.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="lembretes" type="checkbox" />
-          <span>
-            <label for="lembretes">Cobrança das etapas do fluxo</label>
-            <p class="ajuda">
-              Avisa sobre casos parados numa etapa marcada para cobrar —
-              &quot;Em atendimento&quot;, &quot;Em contato&quot; — e para
-              sozinho quando o caso sai dali. Quem define o intervalo é
-              cada etapa, em <strong>Configurar fluxo</strong>; isto aqui
-              é só o interruptor geral.
-            </p>
-          </span>
-        </div>
-
-        <div class="opcao">
-          <input id="aviso-diario" type="checkbox" />
-          <span>
-            <label for="aviso-diario">Aviso diário</label>
-            <p class="ajuda">
-              Uma notificação por dia, a partir das 8h, quando houver
-              alerta grave. Só funciona com o navegador aberto — o
-              resumo que chega sem depender disso é a rotina agendada
-              descrita em <code>EXTENSAO.md</code>.
-            </p>
-          </span>
-        </div>
+        <label class="opcao" for="prazos">
+          <span><b>Prazo perto do fim</b>Avisa quando um caso seu está para vencer e quando vence. Das 8h às 20h.</span>
+          <input id="prazos" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="lembretes">
+          <span><b>Caso parado numa etapa</b>Vale para as etapas marcadas para cobrar, nas configurações do fluxo.</span>
+          <input id="lembretes" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="aviso-diario">
+          <span><b>Resumo da manhã</b>Uma notificação por dia, só quando há algo grave.</span>
+          <input id="aviso-diario" type="checkbox" class="chave" />
+        </label>
+        <label class="opcao" for="contador">
+          <span><b>Número no ícone</b>Quantas pendências graves há agora.</span>
+          <input id="contador" type="checkbox" class="chave" />
+        </label>
       </section>
 
-      <section>
-        <h2>O que a extensão faz e o que não faz</h2>
-
-        <!--
-          Reescrito em out/2026: a lista antiga dizia "mensagem, histórico e
-          mídia não são lidos" e "nada é gravado sem você confirmar", e as
-          duas deixaram de ser verdade com a conversa guardada sozinha
-          (1.26), o vigia (1.86) e o completar ao abrir (1.87). Promessa
-          da extensão tem de ser a que ela cumpre.
-        -->
-        <ul>
-          <li>
-            <strong>No WhatsApp Web</strong>, lê o nome e o telefone da
-            conversa aberta para achar o cliente. Quando o contato já é
-            conhecido (reclamação, NPS ou estabelecimento), a conversa
-            aberta <strong>se guarda sozinha</strong> no caso — só as
-            mensagens novas, e dá para pausar por conversa no painel.
-            Conversa de quem não é conhecido só vai com o seu clique. As
-            mensagens visíveis também são lidas, sem gravar, para os
-            avisos do painel — humor que piorou, reclamação colada.
-          </li>
-          <li>
-            <strong>Reclame Aqui:</strong> o vigia lê a lista pública da
-            Cardápio Web e põe no quadro as reclamações que faltam; na
-            área da empresa, completa nome, contato e CPF/CNPJ que estão
-            vazios. <strong>Nada que a operação preencheu é
-            sobrescrito</strong>, e reclamação que já existe nunca é
-            recriada.
-          </li>
-          <li>
-            <strong>Nunca envia mensagem nem publica resposta.</strong> Nos
-            disparos em lote, a conversa abre com o texto escrito e quem
-            aperta Enter é você. O risco de bloqueio no WhatsApp está no
-            envio automático, e ele não existe aqui.
-          </li>
-          <li>
-            Tudo vai só para o seu CW Reputação, com a sua própria sessão —
-            a mesma das telas. Dado bancário que aparece numa conversa é
-            omitido antes de gravar.
-          </li>
-        </ul>
+      <section class="cartao">
+        <h2>O que ela faz, e o que não faz</h2>
+        <details>
+          <summary>Ela nunca envia mensagem</summary>
+          <p>O texto vai para a caixa da conversa, e quem manda é você, com Enter. Ela também não publica resposta no Reclame Aqui.</p>
+        </details>
+        <details>
+          <summary>O que ela lê no WhatsApp</summary>
+          <p>O nome, o telefone e as mensagens da conversa aberta, para achar o cliente e guardar na ficha dele só o que é novo. Dá para pausar em cada conversa. Dado bancário é omitido antes de guardar.</p>
+        </details>
+        <details>
+          <summary>Para onde vai o que ela lê</summary>
+          <p>Só para o CW Reputação escolhido aqui em cima, com a sua própria sessão. Nada que a equipe preencheu é trocado.</p>
+        </details>
       </section>
     </div>
 
+    <div id="aviso" role="status"></div>
     <script type="module" src="opcoes.js"></script>
   </body>
 </html>

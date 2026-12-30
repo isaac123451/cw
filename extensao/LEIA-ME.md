@@ -17,9 +17,11 @@ O painel usa a **Geist**, a mesma fonte da aplicação, empacotada junto
 (69 kB, um arquivo, todos os pesos) — não depende de nada instalado na
 máquina nem de rede.
 
-O tema tem três estados: **automático** (segue o sistema), **claro** e
-**escuro**. Troque pelo menu **⋯** no cabeçalho do painel (Tema), ou em
-Opções. A escolha vale para o painel, o popup e a tela de opções.
+O tema nasce **claro** e tem mais dois estados: **escuro** e **automático**
+(segue o sistema). Troque pelo menu **⋯** no cabeçalho do painel (Tema), ou
+em Opções. A escolha vale para o painel, o popup e a tela de opções. As
+cores do popup, das Opções e do caso rápido moram em `comum/tema.css`; as
+do painel, em `conteudo/estilo.js`.
 
 A largura da gaveta é ajustável: arraste a borda esquerda. Fica gravada.
 
@@ -183,21 +185,27 @@ que é o normal para ferramenta interna.
 
 ## Configurar
 
-Um passo, e é obrigatório:
+Um clique:
 
 1. Clique no ícone → **Opções** (ou botão direito no ícone →
    Opções).
-2. Escreva o endereço onde o CW Reputação está no ar —
-   `https://…vercel.app`, ou `http://localhost:3000` em
-   desenvolvimento.
-3. **Salvar e conectar**. O Chrome vai pedir sua autorização para a
-   extensão acessar esse endereço; sem ela nada funciona.
-4. Entre no CW Reputação nesse mesmo navegador, com sua conta. A
+2. Escolha qual CW Reputação você usa: o **novo** (no Lovable da empresa)
+   ou o **antigo** (`cw-rho-eight.vercel.app`). Os dois já estão no
+   manifesto, e o Chrome não pergunta nada. **Outro endereço** serve para
+   o app publicado ou para `http://localhost:3000`; nesse caso o Chrome
+   pede a sua autorização.
+3. Entre no CW Reputação nesse mesmo navegador, com sua conta. A
    extensão usa a **sua** sessão — não tem login próprio.
 
-O botão **Testar conexão** diz em qual dos três estados você está:
-conectado como fulano, aplicação no ar mas sem login, ou endereço
-inacessível.
+A própria tela diz como está: conectada como fulano, falta entrar, ou sem
+conexão. Quem já usava a extensão continua no endereço que tinha; o popup
+oferece a mudança para o novo, uma vez.
+
+**No Lovable são duas portas.** A do Lovable olha o login de lá, e a do CW
+Reputação olha a sessão da plataforma. A extensão passa pela primeira com o
+login que a pessoa já tem neste navegador. Quando o navegador não deixa esse
+login ir junto, ela pede a leitura a uma aba aberta da plataforma — por isso
+vale deixar uma aberta. Sem login e sem aba, ela pede para abrir e entrar.
 
 ## Usar
 
@@ -225,10 +233,16 @@ serve no meio de uma ligação, sem precisar abrir a aplicação.
   busca e **Esc** fecha. Clicar na aba em que se está recarrega.
 - **Menu ⋯ no cabeçalho:** manter aberto, tema, voltar para a lateral,
   abrir sozinho na conversa, botão no canto, atalhos e opções.
-- **Cliente → Agora:** o que pede cuidado, o que fazer, e três botões —
-  Perguntar (ao assistente), Anotar (no caso) e Lembrete (na agenda) —
-  que abrem o formulário um de cada vez. Quem chega pelo NPS vê o ciclo
-  aberto ali mesmo, com Tentei contato e Depois do contato.
+- **Faça agora:** o primeiro cartão da conversa diz um passo só, com o
+  porquê e a mensagem pronta. **Pôr na conversa** leva o texto para a caixa
+  do WhatsApp (quem aperta Enter é você); **Já mandei** registra na ficha.
+  Com a IA ligada, a opção **Pela conversa** traz a mensagem escrita por
+  ela, e **De onde tirei** mostra a origem de cada dado.
+- **Cliente → Conversa:** o que pede cuidado e três botões — Perguntar (ao
+  assistente), Anotar (no caso) e Lembrete (na agenda) — que abrem o
+  formulário um de cada vez. Quem chega pelo NPS vê o ciclo aberto ali
+  mesmo, com Tentei contato e Depois do contato. As outras abas do cliente
+  são Textos, Histórico, Dossiê e Caso.
 - **Caso aberto:** "← de onde veio" e, quando veio de uma lista,
   "‹ 3 de 12 ›" — as setas **←** e **→** passam para o anterior e o
   próximo. Os passos do documento ficam em grade (Registrar / Copiar
@@ -367,7 +381,10 @@ WhatsApp Web há anos.
 ```
 extensao/
   manifest.json          o que a extensão pede e onde injeta
-  comum/config.js        endereço e preferências, em um lugar só
+  comum/config.js        as duas plataformas, o endereço e as
+                         preferências, em um lugar só
+  comum/tema.css         as cores e as peças do popup, das Opções e do
+                         caso rápido
   comum/portal-ra.js     leitor das páginas públicas do RA, sem DOM
                          (o vigia usa no service worker)
   conteudo/ponte.js      a ponte com a página da plataforma (ler o
@@ -379,8 +396,10 @@ extensao/
     estilo.js            CSS do painel e do atalho (vai para dentro
                          do Shadow DOM)
     painel-base.js       a gaveta, o tema, abrir e fechar, o atalho —
-                         e o objeto `P`, por onde os sete se falam
+                         e o objeto `P`, por onde os oito se falam
     painel-contato.js    a tela do contato e o resumo da conversa
+    painel-agora.js      o cartão "Faça agora", o "De onde tirei" e o
+                         Acertou / Errou da IA
     painel-nps.js        NPS, anotações e a fila do canal
     painel-caso.js       a tela do caso, dentro do painel
     painel-dia.js        painel do dia, atividades, fila do RA, agenda
@@ -399,7 +418,7 @@ extensao/
                          Empresa (não monta painel)
   popup/                 o que o ícone abre
   opcoes/                endereço, permissão e preferências
-  icones/                PNGs + o script que os gera
+  icones/                PNGs, a marca em SVG e o script que os gera
 ```
 
 Do lado da aplicação:

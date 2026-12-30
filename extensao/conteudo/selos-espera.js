@@ -150,7 +150,7 @@
   const estilo = document.createElement("style");
   estilo.textContent = `
     .cw-espera, .cw-etiqueta { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font: 600 10.5px/1.5 system-ui, sans-serif; white-space: nowrap; vertical-align: middle; }
-    .cw-espera.leve { background: #ede9fe; color: #5b21b6; }
+    .cw-espera.leve { background: #ede9fe; color: #5d1b9c; }
     .cw-espera.atencao { background: #fef3c7; color: #92400e; }
     .cw-espera.atrasado { background: #ffe4e6; color: #9f1239; }
     .cw-etiquetas { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }

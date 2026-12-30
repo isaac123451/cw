@@ -111,10 +111,11 @@ const declarados = unicos(
  * acusa três valores de SLA como se fossem botões órfãos — foi o que
  * aconteceu na primeira tentativa desta varredura.
  */
-const tratados = unicos(
-  painel,
-  /(?:^|[^a-zA-Z])acao === "([a-z-]+)"/gm
-);
+const tratados = [
+  ...unicos(painel, /(?:^|[^a-zA-Z])acao === "([a-z-]+)"/gm),
+  /* O cartão "Faça agora" e as provas da IA guardam os tratadores num mapa (30/12/2026): `"faca-colar": async (botao) => …`. */
+  ...unicos(painel, /^ {4}"([a-z]+-[a-z-]+)": (?:async )?\(botao\) =>/gm),
+];
 
 reportar(
   `${declarados.length} botões declarados, todos com tratador`,

@@ -466,8 +466,8 @@
       dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .acoes { display: flex; gap: 8px; }
       button { font: inherit; font-weight: 600; border-radius: 9px; padding: 7px 12px; cursor: pointer; }
-      .sim { background: #5B2A86; color: #fff; border: 0; }
-      .sim:hover { background: #7B3FBF; }
+      .sim { background: #7420c4; color: #fff; border: 0; }
+      .sim:hover { background: #8d2be6; }
       .sim:disabled { opacity: .6; cursor: default; }
       .nao { background: transparent; color: #6b6b76; border: 1px solid #e4e4e7; }
       .ok { color: #15803d; font-weight: 600; margin: 0; }
@@ -702,10 +702,10 @@
         .pilula {
           display: flex; align-items: center; gap: 8px; cursor: pointer;
           border: 0; border-radius: 999px; padding: 9px 14px;
-          background: #5B2A86; color: #fff; font: inherit; font-weight: 600;
+          background: #7420c4; color: #fff; font: inherit; font-weight: 600;
           box-shadow: 0 8px 24px -8px rgba(40, 10, 70, .45);
         }
-        .pilula:hover { background: #7B3FBF; }
+        .pilula:hover { background: #8d2be6; }
         .ponto { width: 8px; height: 8px; border-radius: 50%; background: #F9A11B; }
         .lista {
           margin: 0 0 8px; padding: 6px; list-style: none;
@@ -716,7 +716,7 @@
         .lista li { display: flex; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 9px; }
         .lista li:hover { background: #f4effb; }
         .titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .abrir { color: #5B2A86; font-weight: 600; text-decoration: none; }
+        .abrir { color: #7420c4; font-weight: 600; text-decoration: none; }
         .rodape { padding: 6px 8px 2px; color: #6b6b76; font-size: 11.5px; }
         @media (prefers-color-scheme: dark) {
           .lista { background: #1e1f25; color: #f1f1f4; }

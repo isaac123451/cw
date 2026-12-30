@@ -43,7 +43,7 @@
         .caixa { position: fixed; right: 80px; bottom: 30px; z-index: 2147483000; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
           font: 500 13px/1.4 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
         button { display: flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer;
-          background: #5B2A86; color: #fff; font: inherit; box-shadow: 0 6px 18px -6px rgba(91, 42, 134, .6); }
+          background: #7420c4; color: #fff; font: inherit; box-shadow: 0 6px 18px -6px rgba(91, 42, 134, .6); }
         button:hover { background: #4a2270; }
         button:disabled { opacity: .7; cursor: default; }
         .msg { max-width: 340px; padding: 7px 11px; border-radius: 10px; background: #fff; color: #18181b; box-shadow: 0 6px 18px -6px rgba(0,0,0,.25);

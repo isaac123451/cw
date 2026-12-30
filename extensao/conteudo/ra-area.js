@@ -335,7 +335,7 @@
     .cartao.largo { width: 340px; }
     .topo { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: grab; border-bottom: 1px solid #f0ecf7; user-select: none; }
     .topo:active { cursor: grabbing; }
-    .marca { font-weight: 700; font-size: 10.5px; color: #fff; background: #5B2A86; border-radius: 6px; padding: 2px 5px; }
+    .marca { font-weight: 700; font-size: 10.5px; color: #fff; background: #7420c4; border-radius: 6px; padding: 2px 5px; }
     .protocolo { font-family: ui-monospace, monospace; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .espaco { flex: 1; }
     .topo button { font: inherit; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: #6b6b76; cursor: pointer; }
@@ -378,9 +378,9 @@
       font: inherit; font-size: 11.5px; font-weight: 600; text-decoration: none; cursor: pointer;
       border: 1px solid #e4e4e7; background: #fff; color: #3f3f46; border-radius: 7px; padding: 3px 8px;
     }
-    .acoes a:hover, .acoes button:hover, section > button:hover { border-color: #c4b5fd; color: #5B2A86; }
-    .principal { background: #5B2A86 !important; color: #fff !important; border-color: #5B2A86 !important; }
-    .principal:hover { background: #7B3FBF !important; }
+    .acoes a:hover, .acoes button:hover, section > button:hover { border-color: #c4b5fd; color: #7420c4; }
+    .principal { background: #7420c4 !important; color: #fff !important; border-color: #7420c4 !important; }
+    .principal:hover { background: #8d2be6 !important; }
     @media (prefers-color-scheme: dark) {
       .cartao { background: #1e1f25; color: #f1f1f4; border-color: #3b2e4d; }
       .topo { border-color: #2c2a33; }
@@ -561,11 +561,11 @@
 
   const ESTILO_DOS_SELOS = `
     .cw-selo { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font: 600 11px/1.6 system-ui, sans-serif; text-decoration: none !important; vertical-align: middle; white-space: nowrap; }
-    .cw-selo-nova { background: #ede9fe; color: #5b21b6; }
+    .cw-selo-nova { background: #ede9fe; color: #5d1b9c; }
     .cw-selo-urgente { background: #ffe4e6; color: #9f1239; }
     .cw-selo-alta { background: #ffedd5; color: #9a3412; }
     .cw-selo-normal { background: #dcfce7; color: #166534; }
-    .cw-selo-abrir { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font: 600 12px/1.6 system-ui, sans-serif; color: #5B2A86 !important; text-decoration: none !important; vertical-align: middle; }
+    .cw-selo-abrir { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 6px; font: 600 12px/1.6 system-ui, sans-serif; color: #7420c4 !important; text-decoration: none !important; vertical-align: middle; }
     .cw-selo-abrir:hover { background: #ede9fe; }
   `;
 

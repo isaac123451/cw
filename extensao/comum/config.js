@@ -8,14 +8,40 @@
  * nas mãos nem o endereço nem o cookie da sessão.
  */
 
+/**
+ * Onde o CW Reputação mora (30/12/2026).
+ *
+ * São dois endereços conhecidos, e os dois estão no manifesto: trocar de um
+ * para o outro é um clique, sem o Chrome pedir permissão. Outro endereço
+ * (o app publicado, por exemplo) continua valendo, digitado nas Opções.
+ */
+export const PLATAFORMAS = [
+  {
+    id: "lovable",
+    nome: "CW Reputação novo",
+    detalhe: "No Lovable da empresa. Usa o seu login de lá.",
+    base: "https://id-preview--93ec1996-4829-4b25-8eaf-149f71d46033.lovable.app",
+  },
+  {
+    id: "vercel",
+    nome: "CW Reputação antigo",
+    detalhe: "cw-rho-eight.vercel.app",
+    base: "https://cw-rho-eight.vercel.app",
+  },
+];
+
+/** O Lovable pede o login dele antes de deixar a página passar. */
+export function ehLovable(base) {
+  try {
+    return /\.lovable\.(app|dev)$/i.test(new URL(base).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export const PADROES = {
-  /**
-   * Endereço da aplicação. O padrão é o servidor de desenvolvimento
-   * porque é a única origem que o manifesto pode declarar de antemão:
-   * o endereço de produção varia por instalação e entra como permissão
-   * opcional, pedida na tela de opções.
-   */
-  base: "http://localhost:3000",
+  /** Endereço da plataforma. Quem já usa a extensão fica no que escolheu. */
+  base: PLATAFORMAS[0].base,
 
   /** Abrir o painel sozinho ao entrar numa conversa reconhecida. */
   autoAbrir: false,
@@ -28,7 +54,7 @@ export const PADROES = {
    * entre telas claras e escuras quer poder fixar. "auto" segue o
    * sistema.
    */
-  tema: "auto",
+  tema: "claro",
 
   /** Largura da gaveta em pixels, ajustável arrastando a borda. */
   largura: 380,

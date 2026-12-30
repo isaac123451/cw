@@ -225,6 +225,8 @@
     P.abrirDetalhe(protocolo, true);
   };
 
+  P.canalDoContato = canalDoContato;
+
   /** Por onde o contato aconteceu, pela página em que o painel está. */
   function canalDoContato() {
     const host = location.hostname;

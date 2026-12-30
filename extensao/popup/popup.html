@@ -3,462 +3,110 @@
   <head>
     <meta charset="utf-8" />
     <title>CW Reputação</title>
+    <link rel="stylesheet" href="../comum/tema.css" />
     <style>
-      /* A mesma fonte da aplicação, empacotada com a extensão. */
-      @font-face {
-        font-family: "CW Geist";
-        src: url("../fontes/Geist-Variable.woff2") format("woff2");
-        font-weight: 100 900;
-        font-display: swap;
-      }
+      body { width: 368px; }
 
-      :root {
-        --roxo: #5b2a86;
-        --violeta: #7b3fbf;
-        --laranja: #f9a11b;
-        --fundo: #ffffff;
-        --superficie: #fafafa;
-        --borda: #e4e4e7;
-        --texto: #18181b;
-        --fraco: #71717a;
-        --perigo: #dc2626;
-        --atencao: #b45309;
-        --ok: #15803d;
-      }
+      header { display: flex; align-items: center; gap: 10px; padding: 13px 12px 9px 15px; }
+      header > div { flex: 1; min-width: 0; line-height: 1.3; }
 
-      /*
-        Escuro duas vezes: seguindo o sistema quando o tema está no
-        automático, e na escolha explícita. Ver `comum/config.js`.
-      */
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-tema="claro"]) {
-          --fundo: #16171b;
-          --superficie: #1e1f25;
-          --borda: #31333c;
-          --texto: #f1f1f4;
-          --fraco: #9a9ba5;
-          --perigo: #f87171;
-          --atencao: #fbbf24;
-          --ok: #4ade80;
-          --violeta: #a97bea;
-        }
-      }
+      .icone { display: grid; place-items: center; width: 32px; height: 32px; border: none; border-radius: 9px; background: none; color: var(--fraco); cursor: pointer; transition: background .15s ease, color .15s ease; }
+      .icone:hover { background: var(--lilas); color: var(--violeta); }
+      .icone.girando svg { animation: gira .8s linear infinite; }
+      @keyframes gira { to { transform: rotate(360deg); } }
 
-      :root[data-tema="escuro"] {
-        --fundo: #16171b;
-        --superficie: #1e1f25;
-        --borda: #31333c;
-        --texto: #f1f1f4;
-        --fraco: #9a9ba5;
-        --perigo: #f87171;
-        --atencao: #fbbf24;
-        --ok: #4ade80;
-        --violeta: #a97bea;
-      }
+      main { padding: 3px 15px 15px; }
+      main > * { animation: chega .26s var(--curva) both; }
+      main > *:nth-child(2) { animation-delay: .03s; }
+      main > *:nth-child(3) { animation-delay: .06s; }
+      main > *:nth-child(n + 4) { animation-delay: .09s; }
+      main > * + * { margin-top: 12px; }
 
-      * { box-sizing: border-box; }
+      .busca { position: relative; }
+      .busca svg { position: absolute; left: 11px; top: 11px; color: var(--fraco); pointer-events: none; }
+      .busca input { width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); color: var(--texto); font-size: 13px; outline: none; transition: border-color .15s ease, box-shadow .15s ease; }
+      .busca input:focus { border-color: var(--brilho); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brilho) 16%, transparent); }
+      .busca input::placeholder { color: var(--fraco); }
 
-      body {
-        margin: 0;
-        width: 360px;
-        font-family: "CW Geist", ui-sans-serif, -apple-system,
-          BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-        font-size: 13.5px;
-        line-height: 1.5;
-        color: var(--texto);
-        background: var(--fundo);
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
+      .resultado { margin-top: 8px; padding: 12px 13px; }
+      .resultado .nome { font-size: 14.5px; font-weight: 600; letter-spacing: -.015em; }
+      .resultado .passo { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--lilas); font-size: 12.5px; }
+      .resultado .passo b { display: block; font-weight: 600; }
+      .item { display: block; width: 100%; margin-top: 8px; padding: 8px 0 0; border: none; border-top: 1px solid var(--borda); background: none; color: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+      .item b { display: block; font-weight: 500; }
+      .item:hover b { color: var(--violeta); }
 
-      b, .titulo, .faixa, .numero b { letter-spacing: -.015em; }
+      .faca { padding: 14px; border-color: color-mix(in srgb, var(--brilho) 26%, var(--borda)); border-radius: 16px; background: linear-gradient(180deg, var(--lilas), var(--fundo) 74px); box-shadow: 0 10px 28px -18px rgba(116, 32, 196, .45); }
+      .olho { font-size: 11.5px; font-weight: 600; color: var(--violeta); }
+      .olho.urgente::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--laranja); vertical-align: 1px; }
+      .faca h2 { margin: 3px 0 0; font-size: 15.5px; font-weight: 650; line-height: 1.3; letter-spacing: -.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .faca p { margin-top: 3px; font-size: 12.5px; color: var(--suave); }
+      .faca .acao { width: 100%; margin-top: 12px; }
 
-      .numero b, .nota b, .sub { font-variant-numeric: tabular-nums; }
+      .notas { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+      .notas button { padding: 12px 14px; border: none; background: none; color: inherit; text-align: left; cursor: pointer; transition: background .15s ease; }
+      .notas button:hover { background: var(--superficie); }
+      .notas button + button { border-left: 1px solid var(--borda); }
+      .notas .de { font-size: 12px; color: var(--fraco); }
+      .notas .valor { display: flex; align-items: baseline; gap: 7px; margin-top: 1px; font-size: 25px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+      .notas .valor small { font-size: 11.5px; font-weight: 600; letter-spacing: 0; color: var(--atencao); }
+      .notas svg { display: block; width: 100%; height: 26px; margin-top: 6px; }
+      .move { grid-column: 1 / -1; padding: 10px 14px !important; border: none !important; border-top: 1px solid var(--borda) !important; font-size: 12.5px; color: var(--suave) !important; }
+      .move em { font-style: normal; font-weight: 600; color: var(--ok); }
 
-      header {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 14px;
-        background: var(--roxo);
-        color: #fff;
-      }
+      .linhas { overflow: hidden; }
+      .aviso { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: none; background: none; color: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: background .15s ease; }
+      .aviso + .aviso { border-top: 1px solid var(--borda); }
+      .aviso:hover { background: var(--superficie); }
+      .aviso::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--borda); }
+      .aviso.danger::before { background: var(--perigo); }
+      .aviso.warning::before { background: var(--laranja); }
+      .aviso.info::before { background: var(--brilho); }
+      .aviso.bom::before { background: #22b573; }
+      .aviso span { flex: 1; min-width: 0; }
+      .aviso .botao { flex: none; min-height: 28px; font-size: 12px; }
+      .aviso.parado { cursor: default; }
+      .aviso.parado:hover { background: none; }
 
-      header svg { width: 22px; height: 22px; }
-      header .titulo { font-weight: 600; }
-      header .quem { font-size: 11px; opacity: .85; }
-      header .espaco { flex: 1; }
-
-      .icone-botao {
-        border: none;
-        background: rgba(255, 255, 255, .16);
-        color: #fff;
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 15px;
-        display: grid;
-        place-items: center;
-      }
-      .icone-botao:hover { background: rgba(255, 255, 255, .28); }
-
-      main { padding: 12px 14px 14px; }
-
-      .rotulo {
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: .7px;
-        text-transform: uppercase;
-        color: var(--fraco);
-        margin: 0 0 6px;
-      }
-
-      .bloco { margin-bottom: 14px; }
-
-      .nota {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        border: 1px solid var(--borda);
-        border-radius: 11px;
-        padding: 11px 12px;
-        background: var(--superficie);
-      }
-
-      .nota b {
-        font-size: 27px;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .nota .faixa { font-weight: 600; }
-      .nota .janela { font-size: 11px; color: var(--fraco); }
-
-      .selo-ra {
-        margin-left: auto;
-        background: rgba(249, 161, 27, .18);
-        color: #a16207;
-        border-radius: 999px;
-        padding: 3px 9px;
-        font-size: 10.5px;
-        font-weight: 700;
-      }
-
-      .numeros {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-      }
-
-      .numero {
-        border: 1px solid var(--borda);
-        border-radius: 9px;
-        padding: 7px 4px;
-        text-align: center;
-        background: var(--superficie);
-      }
-
-      .numero b { display: block; font-size: 16px; line-height: 1.1; }
-
-      /* O que move a nota e as conquistas de hoje, debaixo dos números do dia. */
-      /* O próximo passo (1.123): o primeiro da fila do Meu dia, no topo do bloco. */
-      .proximo { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--borda); border-left: 3px solid var(--atencao); background: var(--superficie); cursor: pointer; }
-      .proximo .porque { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--atencao); }
-      .proximo b { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; }
-      .proximo .fila { display: block; margin-top: 2px; font-size: 11px; color: var(--fraco); }
-      .proximo:hover b { text-decoration: underline; }
-      .move, .conquista { margin: 6px 0 0; font-size: 11.5px; line-height: 1.35; cursor: pointer; }
-      .conquista::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }
-      .move b, .conquista b { font-weight: 600; }
-      .move span, .conquista span { display: block; color: var(--fraco); }
-      .move em { font-style: normal; font-weight: 600; color: #047857; }
-      .conquista span { display: inline; }
-      .move:hover b, .conquista[data-url]:hover b { text-decoration: underline; }
-      .numero span {
-        font-size: 9.5px;
-        color: var(--fraco);
-        text-transform: uppercase;
-      }
-
-      /* ---------- tendência ---------- */
-
-      .grafico {
-        border: 1px solid var(--borda);
-        border-radius: 11px;
-        padding: 10px 12px 7px;
-        background: var(--superficie);
-      }
-
-      .grafico .topo {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 7px;
-      }
-
-      .grafico .valor {
-        font-size: 19px;
-        font-weight: 600;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .grafico .mes { font-size: 11px; color: var(--fraco); }
-
-      .delta { font-size: 11.5px; font-weight: 600; }
-      .delta.sobe { color: var(--ok); }
-      .delta.desce { color: var(--perigo); }
-      .delta.igual { color: var(--fraco); }
-
-      .grafico svg { display: block; width: 100%; height: 54px; }
-
-      .grafico .eixo {
-        display: flex;
-        justify-content: space-between;
-        font-size: 10px;
-        color: var(--fraco);
-        margin-top: 4px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      /* ---------- NPS ---------- */
-
-      .nps {
-        border: 1px solid var(--borda);
-        border-radius: 11px;
-        padding: 11px 12px;
-        background: var(--superficie);
-        cursor: pointer;
-      }
-
-      .nps:hover { border-color: var(--violeta); }
-
-      .nps .linha {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-      }
-
-      .nps .valor {
-        font-size: 23px;
-        font-weight: 600;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .nps .lado {
-        margin-left: auto;
-        text-align: right;
-        font-size: 11px;
-        color: var(--fraco);
-      }
-
-      .barra {
-        display: flex;
-        height: 8px;
-        border-radius: 999px;
-        overflow: hidden;
-        margin-top: 10px;
-        background: var(--borda);
-      }
-
-      .barra span { display: block; }
-      .barra .det { background: var(--perigo); }
-      .barra .pas { background: var(--laranja); }
-      .barra .pro { background: var(--ok); }
-
-      .legenda {
-        display: flex;
-        justify-content: space-between;
-        font-size: 10.5px;
-        color: var(--fraco);
-        margin-top: 5px;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .alerta {
-        display: flex;
-        gap: 8px;
-        border: 1px solid var(--borda);
-        border-radius: 9px;
-        padding: 8px 10px;
-        background: var(--superficie);
-        cursor: pointer;
-      }
-
-      .alerta + .alerta { margin-top: 6px; }
-      .alerta:hover { border-color: var(--violeta); }
-      .alerta .tom { width: 3px; border-radius: 3px; flex: none; }
-      .alerta.danger .tom { background: var(--perigo); }
-      .alerta.warning .tom { background: var(--laranja); }
-      .alerta.info .tom { background: var(--violeta); }
-      .alerta .titulo { font-weight: 600; font-size: 12.5px; }
-      .alerta .detalhe { font-size: 11.5px; color: var(--fraco); }
-
-      .vigia {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        border: 1px solid var(--borda);
-        border-radius: 9px;
-        padding: 8px 10px;
-        background: var(--superficie);
-      }
-
-      .vigia.problema { border-color: var(--atencao); }
-
-      .vigia .texto {
-        flex: 1;
-        min-width: 0;
-        font-size: 11.5px;
-        color: var(--fraco);
-      }
-
-      .vigia.problema .texto { color: var(--atencao); }
-
-      .vigia button {
-        border: 1px solid var(--borda);
-        border-radius: 8px;
-        padding: 5px 9px;
-        background: var(--fundo);
-        color: var(--texto);
-        font-size: 11.5px;
-        font-weight: 600;
-        font-family: inherit;
-        white-space: nowrap;
-        cursor: pointer;
-      }
-
-      .vigia button:hover { border-color: var(--violeta); }
-      .vigia button:disabled { opacity: 0.6; cursor: default; }
-
-      .busca { display: flex; gap: 6px; }
-
-      .busca input {
-        flex: 1;
-        min-width: 0;
-        padding: 7px 10px;
-        border: 1px solid var(--borda);
-        border-radius: 8px;
-        background: var(--fundo);
-        color: var(--texto);
-        font-size: 12.5px;
-        font-family: inherit;
-      }
-
-      .busca input:focus { outline: 2px solid var(--violeta); outline-offset: -1px; border-color: transparent; }
-
-      .busca button, .acao {
-        border: none;
-        border-radius: 8px;
-        padding: 7px 13px;
-        background: var(--roxo);
-        color: #fff;
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
-        font-family: inherit;
-      }
-
-      .resultado {
-        margin-top: 8px;
-        border: 1px solid var(--borda);
-        border-radius: 9px;
-        padding: 9px 10px;
-        background: var(--superficie);
-      }
-
-      .caso {
-        display: block;
-        border-top: 1px solid var(--borda);
-        padding: 7px 0 0;
-        margin-top: 7px;
-        cursor: pointer;
-      }
-
-      .caso:hover .titulo-caso { color: var(--violeta); }
-      .titulo-caso { font-size: 12px; font-weight: 600; }
-      .sub { font-size: 11px; color: var(--fraco); }
-
-      .estado {
-        text-align: center;
-        padding: 22px 10px;
-        color: var(--fraco);
-        font-size: 12.5px;
-      }
-
-      .estado b {
-        display: block;
-        color: var(--texto);
-        margin-bottom: 4px;
-      }
-
-      footer {
-        border-top: 1px solid var(--borda);
-        padding: 9px 14px;
-        display: flex;
-        justify-content: space-between;
-        background: var(--superficie);
-        font-size: 11.5px;
-      }
-
-      footer a {
-        color: var(--violeta);
-        font-weight: 600;
-        text-decoration: none;
-        cursor: pointer;
-      }
-
-      /* Ferramentas e Acessos: os mesmos atalhos da página da plataforma. */
       .atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
-      .atalho {
-        border: 1px solid var(--borda);
-        border-radius: 999px;
-        padding: 5px 10px;
-        background: var(--superficie);
-        color: var(--texto);
-        font-size: 12px;
-        font-family: inherit;
-        cursor: pointer;
-      }
-      .atalho:hover { border-color: var(--violeta); color: var(--violeta); }
-      .atalho.planilha { border-style: dashed; }
-      .rotulo .todos { float: right; color: var(--violeta); cursor: pointer; font-weight: 600; text-transform: none; letter-spacing: 0; }
+      .atalhos .botao { min-height: 30px; border-radius: 999px; }
+
+      .novo { display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-color: color-mix(in srgb, var(--laranja) 50%, var(--borda)); }
+      .novo div { flex: 1; font-size: 12.5px; color: var(--suave); }
+      .novo b { display: block; color: var(--texto); font-weight: 600; font-size: 13px; }
+      .novo .acao { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+
+      .espera { height: 236px; border-radius: 14px; background: linear-gradient(var(--superficie) 0 0) 0 0 / 100% 38px, linear-gradient(var(--superficie) 0 0) 0 50px / 100% 116px, linear-gradient(var(--superficie) 0 0) 0 178px / 100% 58px; background-repeat: no-repeat; animation: pulsa 1.3s ease-in-out infinite; }
+      @keyframes pulsa { 50% { opacity: .5; } }
+
+      .falha { padding: 26px 18px; text-align: center; }
+      .falha b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+      .falha p { margin: 5px auto 15px; max-width: 280px; font-size: 12.5px; color: var(--fraco); }
+
+      footer { display: flex; gap: 4px; padding: 8px 11px 10px; border-top: 1px solid var(--borda); background: var(--fundo); }
+      footer button { flex: 1; min-height: 32px; border: none; border-radius: 9px; background: none; color: var(--suave); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background .15s ease, color .15s ease; }
+      footer button:hover { background: var(--lilas); color: var(--violeta); }
     </style>
   </head>
 
   <body>
     <header>
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"
-              stroke="currentColor" stroke-width="2" />
-        <circle cx="12" cy="10.8" r="3.5" fill="#F9A11B" />
-        <path d="M7.4 16.5c1.2 1.3 2.8 2 4.6 2s3.4-.7 4.6-2"
-              stroke="currentColor" stroke-width="1.8"
-              stroke-linecap="round" />
-      </svg>
-
-      <span>
-        <span class="titulo">CW Reputação</span><br />
-        <span class="quem" id="quem">carregando…</span>
-      </span>
-
-      <span class="espaco"></span>
-
-      <button class="icone-botao" id="atualizar"
-              title="Atualizar" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+      <img class="marca" src="../icones/marca.svg" alt="" />
+      <div>
+        <div class="titulo">Reputação</div>
+        <div class="estado-linha" id="quem">Conectando…</div>
+      </div>
+      <button class="icone" id="atualizar" title="Atualizar" aria-label="Atualizar" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></svg>
+      </button>
     </header>
 
-    <main id="conteudo">
-      <div class="estado">Consultando…</div>
-    </main>
+    <main id="conteudo"><div class="espera" role="status" aria-label="Carregando"></div></main>
 
     <footer>
-      <a id="abrir-app">Abrir aplicação</a>
-      <a id="abrir-caso-rapido" title="Alt+Shift+K, de qualquer site">Caso rápido</a>
-      <a id="abrir-opcoes">Opções</a>
+      <button id="abrir-app" type="button">Abrir plataforma</button>
+      <button id="abrir-caso-rapido" type="button" title="Alt+Shift+K, de qualquer site">Caso rápido</button>
+      <button id="abrir-opcoes" type="button">Opções</button>
     </footer>
 
     <script type="module" src="popup.js"></script>

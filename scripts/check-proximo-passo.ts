@@ -73,7 +73,7 @@ conferir("e fica fora do Meu dia e das telas de entrada", /FORA = \[\/\^\\\/meu-
 conferir("o Meu dia tem o cartão no topo", ler("app/meu-dia/page.tsx").includes("<ProximoPasso"), true);
 conferir("o resumo da extensão devolve o próximo passo conferido", /proximoPasso = proximoPassoValido\(/.test(ler("app/api/extensao/resumo/route.ts")), true);
 const popup = ler("extensao/popup/popup.js");
-conferir("o popup escapa título, porquê e destino", /escapar\(destino\)/.test(popup) && /escapar\(proximo\.titulo\)/.test(popup) && /escapar\(proximo\.porque\)/.test(popup), true);
+conferir("o popup escapa título, porquê e destino", /escapar\(daBase\(p\.href\)\)/.test(popup) && /escapar\(p\.titulo\)/.test(popup) && /escapar\(String\(p\.porque/.test(popup), true);
 
 console.log(falhas === 0 ? "\n  O próximo passo está à vista, e certo.\n" : `\n  ${falhas} falha(s).\n`);
 process.exit(falhas === 0 ? 0 : 1);

@@ -19,14 +19,14 @@
   const P = (window.__cwPainel = {});
 
 
+  /* O rosto do Cardapinho, o mesmo do ícone da aba da plataforma (30/12/2026). */
   const MARCA = `
-<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-  <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"
-        stroke="currentColor" stroke-width="2"/>
-  <circle cx="12" cy="10.8" r="3.5" fill="#F9A11B"/>
-  <path d="M7.4 16.5c1.2 1.3 2.8 2 4.6 2s3.4-.7 4.6-2"
-        stroke="currentColor" stroke-width="1.8"
-        stroke-linecap="round"/>
+<svg viewBox="0 0 64 64" aria-hidden="true">
+  <rect width="64" height="64" rx="17" fill="#59327A"/>
+  <rect x="8" y="20.5" width="48" height="23" rx="9" fill="#A543FA"/>
+  <rect x="21.6" y="25.4" width="2.6" height="5" rx="1.3" fill="#fff"/>
+  <rect x="50" y="25.4" width="2.6" height="5" rx="1.3" fill="#fff"/>
+  <path d="M24.5 35.4Q36.6 41.9 48.8 35.4" fill="none" stroke="#59327A" stroke-width="2.4" stroke-linecap="round"/>
 </svg>`;
 
   P.hospedeiro = null;
@@ -231,8 +231,8 @@
     P.raiz.className = "raiz";
 
     P.raiz.innerHTML = `
-      <button class="gatilho" title="CW Reputação" type="button">
-        <span style="color:#fff;display:grid;place-items:center">${MARCA}</span>
+      <button class="gatilho" title="CW Reputação" type="button" aria-label="Abrir o CW Reputação">
+        <span class="gatilho-marca">${MARCA}</span>
         <span class="selo"></span>
       </button>
 
@@ -241,8 +241,8 @@
         <header class="topo">
           <span class="topo-marca">${MARCA}</span>
           <span class="topo-texto">
-            <span class="titulo">CW Reputação</span>
-            <span class="quem">verificando conexão…</span>
+            <span class="titulo">Reputação</span>
+            <span class="quem">Conectando…</span>
           </span>
           <span class="espaco"></span>
           <button class="icone-botao" data-acao="recarregar"
@@ -290,9 +290,10 @@
 
         <div class="busca">
           <span class="busca-icone">${CW.icone("buscar", 15)}</span>
-          <input type="text" placeholder="Telefone, nome ou protocolo  /"
+          <input type="text" placeholder="Buscar telefone, nome ou ID"
                  spellcheck="false" aria-label="Buscar cliente" />
-          <button type="button" data-acao="buscar">Buscar</button>
+          <button type="button" data-acao="buscar" aria-label="Buscar">${CW.icone("direita", 15)}</button>
+          <kbd aria-hidden="true">/</kbd>
         </div>
 
         <div class="corpo"></div>
@@ -395,6 +396,12 @@
       }
       if (alvo.closest(".menu-painel") && acao !== "tema" && acao !== "auto") {
         alternarMenu(false);
+      }
+
+      const doCartao = P.acoesDoFacaAgora?.[acao] ?? P.acoesDasProvas?.[acao];
+      if (doCartao) {
+        doCartao(alvo);
+        return;
       }
 
       if (acao === "fechar") P.fechar();
@@ -646,6 +653,10 @@
         evento.preventDefault();
         P.perguntarAoAssistente?.(evento.target);
       }
+    });
+
+    P.raiz.addEventListener("input", (evento) => {
+      if (evento.target?.classList?.contains("faca-texto")) P.guardarEdicaoDoFacaAgora?.(evento.target);
     });
 
     P.raiz.addEventListener("change", (evento) => {
@@ -1377,8 +1388,9 @@
     if (!sessao.ok) {
       linhaQuem.textContent =
         MOTIVO_SEM_SESSAO[sessao.codigo] ??
-        "não conectado";
+        "Não conectado";
       linhaQuem.title = sessao.erro ?? "";
+      linhaQuem.dataset.estado = "ruim";
       return;
     }
 
@@ -1387,26 +1399,31 @@
     /* Os números de trabalho (09/11/2026): ver `P.podeGuardarSozinho`. */
     P.numerosDeTrabalho = Array.isArray(dados.numerosDeTrabalho) ? dados.numerosDeTrabalho : [];
 
-    linhaQuem.title = "";
+    linhaQuem.title = dados.usuario ? `${dados.usuario.nome}, ${dados.usuario.papel.toLowerCase()}` : "";
+    linhaQuem.dataset.estado = dados.usuario ? "bom" : "ruim";
 
     linhaQuem.textContent = dados.usuario
-      ? `${dados.usuario.nome} · ${dados.usuario.papel.toLowerCase()}`
+      ? String(dados.usuario.nome).trim().split(/\s+/)[0]
       : dados.demonstracao
-        ? "modo demonstração"
-        : "não conectado";
+        ? "Modo demonstração"
+        : "Entre no CW Reputação";
+
+    /* O número deste aparelho decide qual passo vem primeiro: com ele em mãos, redesenha. */
+    if (P.vista === "contato") P.redesenharFacaAgora?.();
   }
 
   const MOTIVO_SEM_SESSAO = {
-    "sem-endereco": "endereço não configurado",
-    "sem-permissao": "sem permissão de acesso",
-    rede: "aplicação fora do ar",
-    resposta: "endereço responde outra coisa",
-    http: "a aplicação recusou",
-    sessao: "sessão expirada — entre no CW",
-    recarregue: "recarregue esta página",
+    "sem-endereco": "Escolha o endereço nas Opções",
+    "sem-permissao": "Falta a permissão de acesso",
+    rede: "Sem conexão com a plataforma",
+    resposta: "O endereço responde outra coisa",
+    http: "A plataforma recusou",
+    lovable: "Entre no Lovable",
+    sessao: "Entre no CW Reputação",
+    recarregue: "Recarregue esta página",
 
     /* A extensão está na frente do que está publicado. */
-    versao: "a aplicação no ar é mais antiga",
+    versao: "A plataforma no ar é mais antiga",
   };
 
   /* ============================================================

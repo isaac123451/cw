@@ -1,4 +1,5 @@
 import {
+  ehLovable,
   gravarConfig,
   lerConfig,
   normalizarBase,
@@ -125,8 +126,11 @@ const SERVIVEL_MS = 30 * 60_000;
 const deposito =
   chrome.storage.session ?? chrome.storage.local;
 
+/* A versão entra na chave: o que a versão anterior guardou pode não ter o que esta precisa. */
+const VERSAO_DO_CACHE = chrome.runtime.getManifest?.()?.version ?? "";
+
 function chaveDoCache(chave) {
-  return `cache:${chave}`;
+  return `cache:${VERSAO_DO_CACHE}:${chave}`;
 }
 
 async function doCache(chave) {
@@ -241,16 +245,7 @@ async function chamar(caminho, parametros = {}, corpo) {
    * explicitamente, o comportamento é o mesmo em qualquer versão, e a
    * rota do servidor aceita esse cabeçalho de propósito.
    */
-  let cookie = null;
-
-  try {
-    cookie = await chrome.cookies.get({
-      url: base,
-      name: "cw_session",
-    });
-  } catch {
-    cookie = null;
-  }
+  const sessao = await sessaoDaPessoa(base);
 
   const url = new URL(base + caminho);
 
@@ -263,50 +258,69 @@ async function chamar(caminho, parametros = {}, corpo) {
   /* A versão vai junto (12/11/2026): a plataforma avisa quando a extensão ficou para trás. */
   const cabecalhos = { Accept: "application/json", "X-CW-Versao": chrome.runtime.getManifest().version };
 
-  if (cookie?.value) {
-    cabecalhos["X-CW-Sessao"] = cookie.value;
+  if (sessao) {
+    cabecalhos["X-CW-Sessao"] = sessao;
   }
 
   if (corpo !== undefined) {
     cabecalhos["Content-Type"] = "application/json";
   }
 
-  let resposta;
+  const opcoes = {
+    method: corpo === undefined ? "GET" : "POST",
+    headers: cabecalhos,
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  };
+
+  /*
+    No Lovable há duas portas: a do Lovable, que olha o login de lá, e a do
+    CW Reputação, que olha o cw_session. O login do Lovable é um cookie da
+    pessoa neste navegador, e só vai junto se a chamada disser que quer.
+  */
+  const noLovable = ehLovable(base);
+
+  let r;
 
   try {
-    resposta = await fetch(url.toString(), {
-      method: corpo === undefined ? "GET" : "POST",
-      headers: cabecalhos,
-      body:
-        corpo === undefined
-          ? undefined
-          : JSON.stringify(corpo),
-      credentials: "omit",
-      cache: "no-store",
-    });
+    r = await ler(await fetch(url.toString(), { ...opcoes, credentials: noLovable ? "include" : "omit", cache: "no-store" }));
   } catch (erro) {
     throw new FalhaNaChamada(
       "rede",
-      `Não foi possível falar com ${base}. O endereço está certo e a aplicação está no ar?`,
+      `Sem conexão com ${base}. A internet está funcionando?`,
       { base, detalhe: String(erro?.message ?? erro) }
     );
   }
 
-  if (resposta.status === 401) {
+  /* A plataforma assina as respostas dela. Sem a assinatura, um 401 ou uma página é a porta do Lovable. */
+  const naPorta = r.status === 401 || r.status === 403 || (r.status < 400 && !r.tipo.includes("json"));
+  if (noLovable && !r.nossa && naPorta) {
+    /* Barrada na porta do Lovable: tenta por uma aba da plataforma, onde a pessoa já entrou. */
+    const porAba = await pelaAba(base, url.toString(), opcoes);
+    if (!porAba) {
+      throw new FalhaNaChamada(
+        "lovable",
+        "Abra o CW Reputação numa aba e entre com a sua conta do Lovable. Com ela aberta, a extensão trabalha sozinha.",
+        { base }
+      );
+    }
+    r = porAba;
+  }
+
+  if (r.status === 401) {
     throw new FalhaNaChamada(
       "sessao",
-      "Sessão expirada. Entre no CW Reputação neste navegador.",
+      "Sua sessão terminou. Entre no CW Reputação neste navegador.",
       { base }
     );
   }
 
-  if (!resposta.ok) {
+  const ok = r.status >= 200 && r.status < 300;
 
+  if (!ok) {
     let detalhe = "";
-
     try {
-      const corpo = await resposta.json();
-      detalhe = corpo?.erro ?? corpo?.error ?? "";
+      const lido = JSON.parse(r.texto);
+      detalhe = lido?.erro ?? lido?.error ?? "";
     } catch {
       detalhe = "";
     }
@@ -316,69 +330,110 @@ async function chamar(caminho, parametros = {}, corpo) {
      *
      * Todos os caminhos daqui saem de `CAMINHOS`, e `check:fiacao`
      * confere que cada um existe no repositório. Então, se o servidor
-     * responde 404 num deles, o arquivo existe aqui e não lá: a
-     * aplicação no ar é mais antiga que esta extensão — falta um push,
-     * ou o deploy falhou.
-     *
-     * Foi exatamente isto em 09/09/2026, com o atalho de respostas
-     * rápidas: a rota estava no repositório, a extensão já a chamava, a
-     * produção ainda não a tinha. E a mensagem que aparecia era
-     * "A aplicação respondeu 404." — que não diz nada e manda procurar
-     * defeito no lugar errado.
+     * responde 404 num deles, a plataforma no ar é mais antiga que esta
+     * extensão: falta publicar a versão nova.
      */
-    if (resposta.status === 404) {
+    if (r.status === 404) {
       throw new FalhaNaChamada(
         "versao",
-        `A aplicação em ${base} ainda não tem esta função. A extensão está na frente do que está no ar — falta publicar a versão nova (git push, e o deploy passar).`,
+        `A plataforma em ${base} ainda não tem esta função. A extensão está na frente do que está no ar.`,
         { base, status: 404 }
       );
     }
 
-    throw new FalhaNaChamada(
-      "http",
-      detalhe ||
-        `A aplicação respondeu ${resposta.status}.`,
-      { base, status: resposta.status }
-    );
+    throw new FalhaNaChamada("http", detalhe || `A plataforma respondeu ${r.status}.`, { base, status: r.status });
   }
 
   /**
-   * Resposta 200 que não é JSON.
-   *
-   * Acontece de verdade, e o sintoma era péssimo: um
-   * `Unexpected token '<', "<!DOCTYPE "...` cru chegava à tela, sem
-   * dizer o que fazer. As causas são todas de endereço — apontar para
-   * um servidor que não é o CW Reputação, para um proxy com página de
-   * login, ou para uma aplicação de uma versão anterior à rota que a
-   * extensão está chamando. Todas se resolvem em Opções, e é isso que
-   * a mensagem precisa dizer.
+   * Resposta 200 que não é JSON: o endereço aponta para outra coisa, ou a
+   * plataforma no ar é de uma versão anterior a esta rota. As duas se
+   * resolvem nas Opções, e é isso que a mensagem precisa dizer.
    */
-  const tipo =
-    resposta.headers.get("content-type") ?? "";
-
-  if (!tipo.includes("json")) {
-
-    const inicio = (await resposta.text())
-      .slice(0, 120)
-      .replace(/\s+/g, " ")
-      .trim();
-
-    throw new FalhaNaChamada(
-      "resposta",
-      `${base} respondeu uma página, não dados. Confira o endereço do CW Reputação nas Opções — e se a aplicação no ar já tem esta versão.`,
-      { base, inicio }
-    );
-  }
-
   try {
-    return await resposta.json();
+    if (!r.tipo.includes("json")) throw new Error("não é JSON");
+    return JSON.parse(r.texto);
   } catch {
     throw new FalhaNaChamada(
       "resposta",
-      `${base} respondeu algo que não dá para ler. Confira o endereço nas Opções.`,
-      { base }
+      `${base} respondeu uma página, e não dados. Confira o endereço nas Opções.`,
+      { base, inicio: r.texto.slice(0, 120).replace(/\s+/g, " ").trim() }
     );
   }
+}
+
+/**
+ * A sessão da pessoa no CW Reputação, neste navegador.
+ *
+ * Na prévia do Lovable o cookie é "particionado": vale para o site em que a
+ * página está aberta, e a consulta comum não o enxerga (30/12/2026). Ali há
+ * dois, o da aba e o do quadro dentro do lovable.dev; o da aba vem primeiro.
+ */
+async function sessaoDaPessoa(base) {
+  try {
+    const comum = await chrome.cookies.get({ url: base, name: "cw_session" });
+    if (comum?.value) return comum.value;
+  } catch {
+    /* sem permissão para este endereço: quem chama já conferiu */
+  }
+  try {
+    const todas = await chrome.cookies.getAll({ url: base, name: "cw_session", partitionKey: {} });
+    const daqui = new URL(base).hostname;
+    const daAba = todas.find((x) => {
+      const site = x.partitionKey?.topLevelSite ? new URL(x.partitionKey.topLevelSite).hostname : "";
+      return site !== "" && (daqui === site || daqui.endsWith(`.${site}`));
+    });
+    return (daAba ?? todas[0])?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A resposta num formato só, venha da rede ou de uma aba. `nossa` diz se foi o CW Reputação que respondeu. */
+async function ler(resposta) {
+  return {
+    status: resposta.status,
+    tipo: resposta.headers.get("content-type") ?? "",
+    nossa: resposta.headers.get("x-cw-reputacao") !== null,
+    texto: await resposta.text(),
+  };
+}
+
+/**
+ * A mesma chamada, feita de dentro de uma aba da plataforma.
+ *
+ * Quando o navegador não manda o login do Lovable junto com o pedido da
+ * extensão, a aba aberta manda: ali a pessoa já entrou. Só usa aba que já
+ * está aberta, e só no endereço escolhido nas Opções.
+ */
+async function pelaAba(base, url, opcoes) {
+  let abas = [];
+  try {
+    abas = await chrome.tabs.query({ url: `${base}/*` });
+  } catch {
+    return null;
+  }
+  for (const aba of abas) {
+    if (aba.id === undefined || aba.discarded) continue;
+    try {
+      const [feito] = await chrome.scripting.executeScript({
+        target: { tabId: aba.id },
+        args: [url, opcoes],
+        func: async (u, o) => {
+          const x = await fetch(u, { ...o, credentials: "include", cache: "no-store" });
+          return {
+            status: x.status,
+            tipo: x.headers.get("content-type") ?? "",
+            nossa: x.headers.get("x-cw-reputacao") !== null,
+            texto: await x.text(),
+          };
+        },
+      });
+      if (feito?.result?.nossa) return feito.result;
+    } catch {
+      /* aba fechando, ou ainda sem permissão: tenta a próxima */
+    }
+  }
+  return null;
 }
 
 /* ============================================================
@@ -1152,6 +1207,11 @@ async function tratar(mensagem) {
    * A resposta sugerida que a pessoa editou antes de copiar (Fase 28):
    * é o jeito dela escrever, que o próximo rascunho segue.
    */
+  /* "Acertou" ou "Errou" num texto da IA (30/12/2026): a correção ensina na hora. */
+  if (mensagem?.tipo === "opiniaoDaIa") {
+    return { ok: true, dados: await chamar(CAMINHOS.aprenderResposta, {}, { opiniao: mensagem.opiniao }) };
+  }
+
   if (mensagem?.tipo === "aprenderResposta") {
     const dados = await chamar(CAMINHOS.aprenderResposta, {}, {
       tom: mensagem.tom,
@@ -2277,32 +2337,40 @@ async function avisarPlataforma() {
   }
 }
 
-async function registrarPonte() {
+/*
+  Um registro por vez (30/12/2026). Instalar, iniciar e mudar as Opções
+  chamam juntos, e dois registros ao mesmo tempo davam "Duplicate script ID
+  'cw-ponte'": 15 vezes no mês, sem ninguém ver.
+*/
+let filaDaPonte = Promise.resolve();
+function registrarPonte() {
+  filaDaPonte = filaDaPonte.then(registrarPonteAgora).catch(() => {});
+  return filaDaPonte;
+}
 
-  try {
-    await chrome.scripting.unregisterContentScripts({ ids: [PONTE] });
-  } catch {
-    /* não estava registrada */
-  }
+async function registrarPonteAgora() {
 
   const config = await lerConfig();
   const base = normalizarBase(config.base);
+  const origem = base ? padraoDeOrigem(base) : "";
+  const podeUsar = origem && (await chrome.permissions.contains({ origins: [origem] }));
+  const [atual] = await chrome.scripting.getRegisteredContentScripts({ ids: [PONTE] });
 
-  if (!base) return;
+  if (!podeUsar) {
+    if (atual) await chrome.scripting.unregisterContentScripts({ ids: [PONTE] });
+    return;
+  }
 
-  const origem = padraoDeOrigem(base);
+  const ponte = {
+    id: PONTE,
+    matches: [origem],
+    js: ["conteudo/ponte.js"],
+    runAt: "document_start",
+    persistAcrossSessions: true,
+  };
 
-  if (!(await chrome.permissions.contains({ origins: [origem] }))) return;
-
-  await chrome.scripting.registerContentScripts([
-    {
-      id: PONTE,
-      matches: [origem],
-      js: ["conteudo/ponte.js"],
-      runAt: "document_start",
-      persistAcrossSessions: true,
-    },
-  ]);
+  if (atual) await chrome.scripting.updateContentScripts([ponte]);
+  else await chrome.scripting.registerContentScripts([ponte]);
 
   /*
     Abas da plataforma que já estavam abertas não recebem script

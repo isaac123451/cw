@@ -498,7 +498,7 @@
       return;
     }
 
-    P.corpo.innerHTML = `<div class="carregando">Consultando o CW Reputação…</div>`;
+    P.corpo.innerHTML = `<div class="carregando" role="status">Buscando este contato</div>`;
 
     const pedido = P.novoPedidoDeTela();
     const resposta = await CW.enviar({
@@ -594,6 +594,7 @@
     const botoes = {
       "sem-endereco": `<button class="acao" data-acao="opcoes">Configurar endereço</button>`,
       "sem-permissao": `<button class="acao" data-acao="opcoes">Conceder permissão</button>`,
+      lovable: `<button class="acao" data-acao="abrir" data-url="${CW.escapar(resposta.base ?? "")}">Abrir o CW Reputação</button>`,
       sessao: `<button class="acao" data-acao="abrir" data-url="${CW.escapar(
         (resposta.base ?? "") + "/login"
       )}">Entrar no CW Reputação</button>`,
@@ -656,6 +657,7 @@
       if (dados?.nps || dados?.estabelecimento) {
         P.corpo.innerHTML = blocoReconhecido(dados);
         P.corpo.insertAdjacentHTML("beforeend", P.blocoResumo());
+        P.ligarFacaAgora?.();
         marcarSelo(null);
         P.pedirSinaisDaConversa();
         ligarCopiloto();
@@ -736,10 +738,14 @@
     // Antes de tudo, o que pede cuidado com esta pessoa, em uma linha cada.
     // (A lista existe mesmo vazia: os sinais da conversa chegam depois.)
     partes.push(blocoCabecalho(dados, tom, rotuloConfianca));
-    partes.push(blocoAcessoRapido(dados));
-    partes.push(blocoVinculo(dados));
-    partes.push(blocoQualReclamacao(dados));
     partes.push(blocoAvisos(P.avisosDoContato(dados), true));
+    /* Um passo só, sempre aqui (30/12/2026). Plataforma antiga não manda os passos: fica como era. */
+    const comPassos = P.temPassos(dados);
+    if (comPassos) partes.push(P.blocoFacaAgora(dados));
+    else partes.push(blocoAcessoRapido(dados));
+    partes.push(blocoQualReclamacao(dados));
+    partes.push(blocoVinculo(dados));
+    if (comPassos) partes.push(blocoAcoesRapidas(dados));
 
     // O resumo vem primeiro: responde "o que está havendo aqui".
     abas.agora.push(P.blocoResumo());
@@ -879,7 +885,9 @@
       P.canal === "nps"
         ? (dados.npsLista ?? [])
         : dados.nps
-          ? [dados.nps]
+          ? comPassos && dados.nps.encerrado
+            ? []
+            : [dados.nps]
           : [];
 
     for (const ciclo of ciclos) {
@@ -895,7 +903,7 @@
 
     /* ---- sugestões ---- */
 
-    if ((dados.sugestoes ?? []).length > 0) {
+    if (!comPassos && (dados.sugestoes ?? []).length > 0) {
       abas.agora.push(`
         <div class="bloco">
           <div class="rotulo">O que fazer</div>
@@ -980,12 +988,19 @@
         </div>`);
     }
 
-    abas.agora.push(blocoAcoesRapidas(dados));
+    if (comPassos && dados.nps?.encerrado && P.canal !== "nps") {
+      abas.historico.push(
+        P.blocoNps(dados.nps, P.podeEscrever(dados), false, dados.estabelecimento?.whatsappNps ?? null)
+      );
+    }
+
+    if (!comPassos) abas.agora.push(blocoAcoesRapidas(dados));
 
     partes.push(P.blocoAbas(abas, dados));
 
     P.corpo.innerHTML = partes.join("");
     P.corpo.scrollTop = 0;
+    P.ligarFacaAgora?.();
 
     marcarSelo(cliente.abertos);
 
@@ -1010,13 +1025,18 @@
     return P.conversasDoAssistente[chave];
   }
 
+  /** O "De onde tirei" da resposta do assistente; `blocoProvas` escapa com CW.escapar( cada texto. */
+  function provasDoTurno(t) {
+    return P.blocoProvas({ provas: t.provas, bloco: "assistente", texto: t.resposta, tema: t.pergunta });
+  }
+
   function htmlDaConversa(conversa) {
     return conversa
       .map((t) =>
         [
           `<p class="sub" style="margin:8px 0 2px;font-weight:600;color:inherit">${CW.escapar(t.pergunta)}</p>`,
           t.resposta
-            ? `<p style="margin:0;white-space:pre-wrap;font-size:12.5px;line-height:1.45">${CW.escapar(t.resposta)}</p>`
+            ? `<p style="margin:0;white-space:pre-wrap;font-size:12.5px;line-height:1.45">${CW.escapar(t.resposta)}</p>${provasDoTurno(t)}`
             : t.erro
               ? `<p class="sub falha" style="margin:0">${CW.escapar(t.erro)}</p>`
               : `<p class="sub" style="margin:0">Pensando…</p>`,
@@ -1046,12 +1066,23 @@
     const aberta = P.acaoRapida || (conversaDoContato().length ? "assistente" : "");
     const botao = (qual, icone, rotulo) =>
       `<button class="acao-chip" type="button" data-acao="acao-rapida" data-qual="${qual}" aria-expanded="${aberta === qual}">${CW.icone(icone, 14)}<span>${rotulo}</span></button>`;
+    const novo = P.temPassos(dados);
+    const caso = (dados?.casos ?? []).find((c) => c.aberto) ?? (dados?.casos ?? [])[0];
+    const link = (url, icone, rotulo, dica) =>
+      url
+        ? `<button class="acao-chip" type="button" data-acao="abrir" data-url="${CW.escapar(url)}" title="${CW.escapar(dica)}">${CW.icone(icone, 16)}<span>${rotulo}</span></button>`
+        : "";
     return [
       '<div class="bloco acoes-rapidas">',
-      '  <div class="grade-acoes tres">',
-      botao("assistente", "assistente", "Perguntar"),
+      `  <div class="${novo ? "atalhos-contato" : "grade-acoes tres"}">`,
+      novo ? link(caso?.url, "documento", "Abrir ficha", "A ficha completa, na plataforma") : "",
+      novo ? link(caso?.urlEmpresa, "ra", "Reclame Aqui", "Este caso na área da empresa") : "",
+      novo && P.lerConversa
+        ? `<button class="acao-chip" type="button" data-acao="resumir" title="Lê as mensagens da tela e devolve o resumo e três respostas">${CW.icone("assistente", 16)}<span>Resumir</span></button>`
+        : "",
       podeAnotar ? botao("anotar", "anotar", "Anotar") : "",
       podeAnotar ? botao("lembrete", "lembrete", "Lembrete") : "",
+      botao("assistente", novo ? "redes" : "assistente", "Perguntar"),
       '  </div>',
       `  <div class="painel-acao" data-painel="assistente"${aberta === "assistente" ? "" : " hidden"}>${blocoPerguntar(dados)}</div>`,
       podeAnotar ? `  <div class="painel-acao" data-painel="anotar"${aberta === "anotar" ? "" : " hidden"}>${P.blocoAnotar(dados, "caso")}</div>` : "",
@@ -1144,7 +1175,10 @@
       historico,
     });
 
-    if (resposta?.ok && resposta.dados?.ok) turno.resposta = String(resposta.dados.resposta ?? "");
+    if (resposta?.ok && resposta.dados?.ok) {
+      turno.resposta = String(resposta.dados.resposta ?? "");
+      turno.provas = resposta.dados.provas;
+    }
     else turno.erro = resposta?.dados?.erro || resposta?.erro || "O assistente não respondeu agora.";
     redesenharConversa();
   };
@@ -1251,7 +1285,7 @@
   function textoDoEstadoDeGuardar() {
     const tel = telefoneDaConversa();
     if (pausada()) {
-      return `<span class="sub">Guardar sozinho está pausado nesta conversa.</span>
+      return `<span class="sub">Esta conversa não está sendo guardada.</span>
         <a data-acao="pausar-guardar">retomar</a>`;
     }
     const falha = falhaPorConversa.get(tel);
@@ -1259,8 +1293,8 @@
     const texto = falha
       ? `Não guardou agora: ${CW.escapar(falha)} Tenta de novo sozinho.`
       : total > 0
-        ? `Guardando sozinho · ${total} ${total === 1 ? "mensagem nova guardada" : "mensagens novas guardadas"}`
-        : "Guardando sozinho o que for novo nesta conversa";
+        ? `Conversa guardada, com ${total} ${total === 1 ? "mensagem nova" : "mensagens novas"}.`
+        : "Esta conversa se guarda sozinha.";
     return `<span class="sub">${texto}</span> <a data-acao="pausar-guardar">pausar</a>`;
   }
 
@@ -1446,10 +1480,10 @@
    * A aba escolhida vale para o contato até ele mudar.
    */
   const ABAS_DO_CONTATO = [
-    { id: "agora", nome: "Agora" },
-    { id: "dossie", nome: "Dossiê" },
-    { id: "responder", nome: "Responder" },
+    { id: "agora", nome: "Conversa" },
+    { id: "responder", nome: "Textos" },
     { id: "historico", nome: "Histórico" },
+    { id: "dossie", nome: "Dossiê" },
     { id: "caso", nome: "Caso" },
   ];
 
@@ -1460,22 +1494,25 @@
     const daAba = (id) => abas[id] ?? [];
     const vazio = (id) => daAba(id).every((html) => !String(html ?? "").trim());
 
-    const contagem = {
-      historico: dados?.totalCasos ?? (dados?.casos ?? []).length,
-      responder: (dados?.macros ?? []).length,
+    /* Quantos há em cada uma: fica na dica do botão, para a fileira não encher de número. */
+    const casos = dados?.totalCasos ?? (dados?.casos ?? []).length;
+    const textos = (dados?.macros ?? []).length;
+    const dica = {
+      historico: casos ? `${casos} ${CW.plural(casos, "reclamação", "reclamações")}` : "",
+      responder: textos ? `${textos} ${CW.plural(textos, "texto pronto", "textos prontos")}` : "",
     };
 
     const botoes = ABAS_DO_CONTATO.map(
       (a) => `<button type="button" role="tab" data-acao="aba-contato" data-aba="${a.id}"
-        aria-selected="${a.id === ativa}">${CW.escapar(a.nome)}${contagem[a.id] ? ` <span class="aba-contagem">${contagem[a.id]}</span>` : ""}</button>`
+        aria-selected="${a.id === ativa}"${dica[a.id] ? ` title="${dica[a.id]}"` : ""}>${CW.escapar(a.nome)}</button>`
     ).join("");
 
     const VAZIO = {
-      agora: "Nada pendente aqui agora.",
+      agora: "Abra uma conversa para resumir e guardar.",
       dossie: "O dossiê aparece quando houver caso ou conversa para montar.",
-      responder: "Sem textos aprovados para este caso. O resumo da conversa, na aba Agora, traz três rascunhos.",
+      responder: "Sem texto aprovado para este caso. O Resumir traz três rascunhos.",
       historico: "Nenhuma reclamação registrada.",
-      caso: "Sem caso para este contato — crie pela aba Agora.",
+      caso: "Este contato não tem caso.",
     };
 
     const paineis = ABAS_DO_CONTATO.map(
@@ -1854,7 +1891,8 @@
         `<span class="frente-chip${nps.nota <= 6 ? " perigo" : ""}">NPS ${nps.nota} · ciclo aberto</span>`
       );
     }
-    if (frentes.length === 0) frentes.push(`<span class="frente-chip calmo">nada aberto</span>`);
+    /* Sem nada em aberto e com um passo a dar (pedir a avaliação), "nada aberto" contradizia o cartão. */
+    if (frentes.length === 0 && !(dados.passos ?? []).length) frentes.push(`<span class="frente-chip calmo">nada aberto</span>`);
 
     const conta = dados.estabelecimento?.nome;
 
@@ -1870,17 +1908,23 @@
     const daPagina = semNome ? String(P.captura?.cliente ?? "").trim() : "";
     const doContato = semNome ? daPagina || P.nomeParaMostrar(cliente.nome) : "";
     const telefone = String(P.consulta?.telefone ?? "").trim();
-    const nome = semNome ? doContato || telefone || "Sem nome" : String(cliente.nome).trim();
+    const inteiro = semNome ? doContato || telefone || "Sem nome" : String(cliente.nome).trim();
+    /* Nas Redes o cadastro é "Edson Moreira / Caramel cafeteria": gente em cima, restaurante embaixo. */
+    const [nome, ...restaurante] = inteiro.split(/\s+\/\s+/);
+    const lugar = conta && conta.trim().toLowerCase() !== nome.toLowerCase() ? conta : restaurante.join(" / ");
     const avisoDoNome = !semNome ? "" : daPagina ? "nome lido da reclamação" : doContato ? "nome do contato · a reclamação está sem o nome do consumidor" : "a reclamação está sem o nome do consumidor";
 
     return `
       <div class="cabecalho-cliente">
         <div class="cab-linha">
           <span class="cab-nome" title="${CW.escapar(nome)}">${CW.escapar(nome)}</span>
-          <span class="tag ${tom}">${rotuloConfianca}</span>
+          ${
+            /* "Confirmado" é o normal: a etiqueta só aparece quando há dúvida de quem é. */
+            tom === "ok" ? "" : `<span class="tag ${tom}">${rotuloConfianca}</span>`
+          }
           <span class="termometro" hidden></span>
         </div>
-        ${conta ? `<div class="cab-conta">${CW.escapar(conta)}</div>` : ""}
+        ${lugar ? `<div class="cab-conta">${CW.escapar(lugar)}</div>` : ""}
         ${avisoDoNome ? `<div class="cab-conta">${avisoDoNome}</div>` : ""}
         ${P.consulta?.pelaConversa ? `<div class="cab-conta">achado pelo ${CW.escapar(P.consulta.pelaConversa)} escrito na conversa</div>` : ""}
         <div class="cab-frentes">${frentes.join("")}</div>
@@ -1996,7 +2040,9 @@
         ${conta ? `<div class="cab-conta">${CW.escapar(conta.nome)}</div>` : ""}
         ${linhas.join("")}
       </div>
+      ${P.blocoFacaAgora(dados)}
       ${blocoVinculo(dados)}
+      ${P.temPassos(dados) ? blocoAcoesRapidas(dados) : ""}
       ${
         /*
           O ciclo aberto aqui mesmo (out/2026). Quem chega pelo NPS está
@@ -2015,7 +2061,7 @@
           ${conta?.url ? `<a class="tag marca" data-acao="abrir" data-url="${CW.escapar(conta.url)}" style="cursor:pointer">abrir a conta &rarr;</a>` : ""}
         </div>
       </div>
-      ${blocoAcoesRapidas(dados)}`;
+      ${P.temPassos(dados) ? "" : blocoAcoesRapidas(dados)}`;
   }
 
   /*
@@ -2202,6 +2248,10 @@
    * o roteiro abre com um clique.
    */
   function desenharAgora(agora) {
+    if (P.temPassos()) {
+      P.guardarMomento(agora);
+      return;
+    }
     const cabecalho = P.corpo?.querySelector(".cabecalho-cliente");
     if (!cabecalho || !agora?.titulo) return;
     P.corpo.querySelector(".agora-conversa")?.remove();
@@ -2247,8 +2297,9 @@
     if (copiloto.pedindo && !copiloto.sugestao) {
       return `<span class="copiloto-rotulo">Copiloto</span><p class="copiloto-porque">Lendo a conversa…</p>`;
     }
+    /* Sem IA, ou ela fora do ar: o painel segue pelas regras e não mostra um erro que ninguém resolve daqui. */
     if (copiloto.erro && !copiloto.sugestao) {
-      return `<span class="copiloto-rotulo">Copiloto</span><p class="copiloto-porque">${CW.escapar(copiloto.erro)}</p><div class="copiloto-acoes"><button type="button" class="copiar" data-acao="copiloto-de-novo">Tentar de novo</button></div>`;
+      return "";
     }
     const s = copiloto.sugestao;
     if (!s) return "";
@@ -2264,8 +2315,15 @@
     ].join("");
   }
 
+  /** A sugestão da IA para a conversa de agora, para o cartão "Faça agora". */
+  P.sugestaoDaIa = () => (copiloto.contato === (P.chaveConsulta ?? "") ? copiloto.sugestao : null);
+
   function desenharCopiloto() {
     if (!P.corpo) return;
+    if (P.temPassos()) {
+      P.redesenharFacaAgora();
+      return;
+    }
     const html = htmlDoCopiloto();
     let caixa = P.corpo.querySelector(".copiloto-conversa");
     if (!html) {
@@ -2302,6 +2360,8 @@
       return;
     }
     if (copiloto.pedindo) return;
+    /* IA desligada ou fora do ar: não insiste a cada mensagem, tenta de novo em dez minutos. */
+    if (!forcar && Date.now() < (copiloto.descansaAte ?? 0)) return;
     Object.assign(copiloto, { chave, pedindo: true, erro: "" });
     desenharCopiloto();
     const dados = P.ultimoDado ?? {};
@@ -2319,6 +2379,7 @@
       copiloto.erro = "";
     } else {
       copiloto.erro = r?.dados?.erro || r?.erro || "O copiloto não respondeu agora.";
+      copiloto.descansaAte = Date.now() + 10 * 60_000;
     }
     desenharCopiloto();
   };
@@ -3075,15 +3136,14 @@
 
     if (!P.lerConversa) return "";
 
+    /* Com os atalhos no alto, o "Resumir" já está lá: o mesmo botão duas vezes só ocupa. */
+    if (!P.resumo && P.temPassos()) return "";
+
     if (!P.resumo) {
       return [
         '<div class="bloco">',
-        '  <button class="copiar" data-acao="resumir" style="width:100%;padding:8px">',
-        '    Resumir e escrever a resposta (~10 s)',
-        '  </button>',
-        '  <p class="sub" style="margin-top:6px">',
-        '    Lê as mensagens visíveis desta conversa e devolve o resumo, o humor e três respostas prontas para escolher e enviar. Só acontece quando você clica.',
-        '  </p>',
+        '  <button class="copiar" data-acao="resumir" style="width:100%;padding:9px">Resumir a conversa</button>',
+        '  <p class="sub" style="margin-top:6px">Lê o que está na tela e devolve o resumo e três respostas para escolher.</p>',
         '</div>',
       ].join("");
     }
@@ -3132,6 +3192,9 @@
       `      <span style="margin-left:6px">${mensagensLidas} ${CW.plural(mensagensLidas, "mensagem lida", "mensagens lidas")}</span>`,
       '    </p>',
       '  </div>',
+      P.resumo.provedor && P.resumo.provedor !== "motor-proprio"
+        ? P.blocoProvas({ provas: P.resumo.provas, bloco: "resumo", texto: P.resumo.resumo ?? "", tema: P.resumo.assunto })
+        : "",
       blocoTons(P.resumo.tons),
       /*
         As três respostas, para escolher e enviar.

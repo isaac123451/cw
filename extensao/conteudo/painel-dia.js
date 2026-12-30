@@ -42,7 +42,8 @@
     if (!conta) return;
     const n = Number(numero) || 0;
     conta.hidden = n <= 0;
-    conta.textContent = n > 99 ? "99+" : String(n);
+    /* Até nove o número ajuda; acima disso só assusta (30/12/2026). O exato está na dica. */
+    conta.textContent = n > 9 ? "9+" : String(n);
     if (!botao.dataset.titulo) botao.dataset.titulo = botao.title;
     botao.title = n > 0 && dica ? dica : botao.dataset.titulo;
   }
@@ -69,6 +70,71 @@
     if (!resumo.ok) contadoresEm = 0;
   };
 
+  const caminhoDaqui = (href) => CW.escapar(String(href ?? "/").startsWith("/") ? href : "/");
+
+  /** O primeiro da fila do Meu dia, com um botão só. */
+  function cartaoDoProximo(dia) {
+    const p = dia?.proximoPasso;
+    const fora = /^https?:/i.test(p?.href ?? "");
+    const botao = fora
+      ? `data-acao="abrir" data-url="${CW.escapar(p.href)}"`
+      : `data-acao="abrir-na-plataforma" data-caminho="${caminhoDaqui(p?.href ?? "/meu-dia")}"`;
+    return `<section class="faca" aria-label="Faça agora">
+      <div class="faca-topo"><span class="faca-olho${p?.atrasados ? " urgente" : ""}">Faça agora</span></div>
+      <h2>${CW.escapar(p?.titulo ?? "Abra o Meu dia")}</h2>
+      <p class="faca-porque">${CW.escapar(p?.porque ? `${String(p.porque).replace(/^./, (c) => c.toUpperCase())}.` : "Ele monta a fila e diz por onde começar.")}</p>
+      <div class="faca-acoes"><button type="button" class="acao" ${botao}>${/wa\.me|whatsapp/i.test(p?.href ?? "") ? "Abrir a conversa" : "Abrir"}</button></div>
+    </section>`;
+  }
+
+  function cartaoDasNotas(dados, rep) {
+    const nps = dados.nps;
+    const ganho = dados.meuDia?.moveANota?.[0];
+    return `<div class="cartao notas-do-dia">
+      <button type="button" data-acao="abrir-na-plataforma" data-caminho="/reclame-aqui" title="${CW.data(rep.inicio)} a ${CW.data(rep.fim)}">
+        <span class="sub">Reclame Aqui</span>
+        <b>${rep.indisponivel ? "—" : CW.numero(rep.nota, 1, true)}</b>${rep.ra1000 ? '<span class="tag laranja">RA1000</span>' : ""}
+      </button>
+      <button type="button" data-acao="abrir-na-plataforma" data-caminho="/nps" title="${nps?.total ?? 0} respostas em 30 dias">
+        <span class="sub">NPS em 30 dias</span>
+        <b>${nps?.total ? nps.nota : "—"}</b>
+      </button>
+      ${
+        ganho
+          ? `<button type="button" class="ganho" data-acao="abrir-na-plataforma" data-caminho="${caminhoDaqui(ganho.href)}" title="${CW.escapar(ganho.efeito ?? "")}">${CW.escapar(ganho.titulo)} leva a nota a <b>${CW.numero(ganho.notaDepois, 1, true)}</b></button>`
+          : ""
+      }
+    </div>`;
+  }
+
+  /* Cada número abre a lista por trás dele, com a mesma conta dos dois lados. Zero não ocupa lugar. */
+  function filasDoDia(c = {}) {
+    const filas = [
+      ["sem-resposta", c.semResposta, "sem resposta pública"],
+      ["replicas", c.replicas, CW.plural(c.replicas, "réplica esperando", "réplicas esperando")],
+      ["risco", c.risco, "com risco de cancelar"],
+    ].filter(([, n]) => Number(n) > 0);
+    if (filas.length === 0) return "";
+    return `<div class="bloco"><div class="rotulo">Para ver agora</div>${filas
+      .map(
+        ([recorte, n, nome]) =>
+          `<button class="frente-linha" type="button" data-acao="fila-recorte" data-recorte="${recorte}"><span class="frente-nome">${n} ${nome}</span><span class="sub"></span>${CW.icone("direita", 14)}</button>`
+      )
+      .join("")}</div>`;
+  }
+
+  function avisosDoDia(alertas) {
+    /* O que as filas de cima já dizem não volta como alerta. */
+    const outros = (alertas ?? []).filter((a) => !/sem resposta|r[ée]plica/i.test(a.titulo ?? "")).slice(0, 3);
+    if (outros.length === 0) return "";
+    return `<div class="bloco"><div class="rotulo">Avisos</div>${outros
+      .map(
+        (a) =>
+          `<div class="sugestao ${a.tom}" data-acao="abrir" data-url="${CW.escapar(a.url)}" style="cursor:pointer"><span class="marca-tom"></span><span><strong style="font-size:12.5px;font-weight:600">${CW.escapar(a.titulo)}</strong><br /><span class="sub">${CW.escapar(a.detalhe)}</span></span></div>`
+      )
+      .join("")}</div>`;
+  }
+
   P.carregarPainel = async function carregarPainel() {
 
     P.corpo.innerHTML = `<div class="carregando">Carregando o painel…</div>`;
@@ -88,157 +154,17 @@
     /* O Painel já trouxe o resumo: os números das abas saem dele, sem outro pedido. */
     P.contadoresDoResumo?.(dados);
 
-    const partes = [
-      '<div class="bloco">',
-      '  <div class="rotulo">Nota do Reclame Aqui</div>',
-      '  <div class="cartao">',
-      '    <div class="linha">',
-      `      <span class="nome" style="font-size:22px">${
-        rep.indisponivel ? "—" : CW.numero(rep.nota, 1, true)
-      }</span>`,
-      `      <span class="tag ${rep.ra1000 ? "laranja" : "marca"}">${CW.escapar(
-        rep.ra1000 ? "RA1000" : (rep.faixa ?? "")
-      )}</span>`,
-      '    </div>',
-      `    <div class="sub">${CW.data(rep.inicio)} a ${CW.data(rep.fim)}</div>`,
-      '  </div>',
-      /*
-        Os quatro números abrem a lista.
-
-        Eram leitura morta: o painel dizia "4 sem resposta" e a pergunta
-        seguinte — quais? — só tinha resposta abrindo a aplicação em
-        outra aba. Cada um leva ao mesmo recorte em
-        `/api/extensao/fila`, com a mesma conta dos dois lados.
-      */
-      '  <div class="numeros">',
-      ...[
-        /* "RA + Redes" (04/11/2026): embaixo da nota do Reclame Aqui, "52 abertos" parecia do Reclame Aqui, que tinha 18. */
-        ["", "abertos RA+Redes", dados.contagens?.abertos ?? 0, "Tudo que está em aberto no Reclame Aqui e nas Redes"],
-        ["sem-resposta", "s/ resposta", dados.contagens?.semResposta ?? 0, "Abertas e ainda sem resposta pública no portal"],
-        ["replicas", "réplicas", dados.contagens?.replicas ?? 0, "Aguardando nossa réplica"],
-        ["risco", "risco churn", dados.contagens?.risco ?? 0, "Casos abertos marcados com risco de churn"],
-      ].map(
-        ([recorte, rotulo, valor, dica]) =>
-          `    <button class="numero" type="button" data-acao="fila-recorte" data-recorte="${recorte}" title="${CW.escapar(dica)}"><b>${valor}</b><span>${rotulo}</span></button>`
-      ),
-      '  </div>',
-      '</div>',
-    ];
-
     /*
-      O que move a nota (out/2026): a mesma conta do topo do Meu dia e do
-      popup — "responder as 12 leva a 9,0" —, que o painel não mostrava.
-      É a resposta para "por onde eu começo" com o número ao lado.
+      O painel em três partes (30/12/2026): o que fazer, como está a nota e o
+      que pede atenção. Eram sete blocos, e três repetiam a aba Agenda e os
+      números de cima.
     */
-    const moveANota = (dados.meuDia?.moveANota ?? []).slice(0, 3);
-    if (moveANota.length > 0) {
-      partes.push(
-        '<div class="bloco">',
-        '  <div class="rotulo">O que move a nota</div>',
-        ...moveANota.map(
-          (a) =>
-            `  <button class="frente-linha" type="button" data-acao="abrir-na-plataforma" data-caminho="${CW.escapar(String(a.href ?? "/").startsWith("/") ? a.href : "/")}" title="${CW.escapar(a.efeito ?? "")}">` +
-            `<span class="frente-nome" style="flex:1">${CW.escapar(a.titulo)}</span>` +
-            `<span class="sub">${CW.numero(a.notaAntes, 1, true)} → <b style="color:var(--ok)">${CW.numero(a.notaDepois, 1, true)}</b></span>` +
-            `${CW.icone("direita", 14)}</button>`
-        ),
-        '</div>'
-      );
-    }
-
-    if (dados.nps && dados.nps.total > 0) {
-      partes.push(
-        '<div class="bloco">',
-        '  <div class="rotulo">NPS · últimos 30 dias</div>',
-        '  <div class="cartao">',
-        '    <div class="linha">',
-        `      <span class="nome">${dados.nps.nota}</span>`,
-        `      <span class="sub">média ${String(dados.nps.media).replace(".", ",")} · ${dados.nps.total} ${CW.plural(dados.nps.total, "resposta", "respostas")}</span>`,
-        '    </div>',
-        `    <div class="sub" style="margin-top:4px">${dados.nps.detratores} ${CW.plural(dados.nps.detratores, "detrator", "detratores")} · ${dados.nps.passivos} ${CW.plural(dados.nps.passivos, "passivo", "passivos")} · ${dados.nps.promotores} ${CW.plural(dados.nps.promotores, "promotor", "promotores")}</div>`,
-        `    <div class="sub" style="margin-top:4px">${dados.nps.abertos} em aberto${
-          dados.nps.estourados > 0
-            ? ` · <strong style="color:var(--perigo)">${dados.nps.estourados} fora do prazo</strong>`
-            : ""
-        }</div>`,
-        '  </div>',
-        '</div>'
-      );
-    }
-
-    if ((dados.alertas ?? []).length > 0) {
-      partes.push(
-        '<div class="bloco">',
-        '  <div class="rotulo">Alertas</div>',
-        ...dados.alertas.map(
-          (item) => `
-        <div class="sugestao ${item.tom}" data-acao="abrir" data-url="${CW.escapar(item.url)}" style="cursor:pointer">
-          <span class="marca-tom"></span>
-          <span>
-            <strong style="font-size:12.5px">${CW.escapar(item.titulo)}</strong><br />
-            <span class="sub">${CW.escapar(item.detalhe)}</span>
-          </span>
-        </div>`
-        ),
-        '</div>'
-      );
-    }
-
-    /* ---- agenda do dia ---- */
-
-    const agenda = await CW.enviar({ tipo: "agenda" });
-
-    const tarefas = agenda.ok
-      ? (agenda.dados?.itens ?? [])
-      : [];
-
-    partes.push(
-      '<div class="bloco">',
-      `  <div class="rotulo">Agenda${tarefas.length ? ` · ${tarefas.length}` : ""}</div>`,
-      tarefas.length === 0
-        ? '  <p class="sub">Nada em aberto para hoje.</p>'
-        : tarefas
-            .map(
-              (t) => `
-      <div class="cartao" style="margin-bottom:6px">
-        <div class="linha">
-          <span class="sub" style="color:var(--texto);font-weight:600">${CW.escapar(t.titulo)}</span>
-          ${
-            t.atrasada
-              ? `<span class="tag perigo">${CW.data(t.quando)}</span>`
-              : `<span class="tag neutro">hoje</span>`
-          }
-        </div>
-        <div class="sub" style="margin-top:3px">
-          ${CW.escapar(t.tipo)}${t.hora ? ` · ${CW.escapar(t.hora)}` : ""}${t.protocolo ? ` · ${CW.escapar(t.protocolo)}` : ""}${t.responsavel ? ` · ${CW.escapar(t.responsavel)}` : ""}
-        </div>
-        <div class="etapas">
-          <button class="passo" data-acao="concluir" data-id="${CW.escapar(t.id)}">concluir</button>
-          ${
-            t.protocolo
-              ? `<button class="passo" data-acao="ver" data-protocolo="${CW.escapar(t.protocolo)}">abrir o caso</button>`
-              : ""
-          }
-        </div>
-      </div>`
-            )
-            .join(""),
-      '</div>'
-    );
-
-    /* ---- marcar uma atividade ---- */
-
-    // O mesmo bloco da aba de Atividades: duas cópias divergiriam na
-    // primeira vez que alguém acrescentasse um tipo de tarefa.
-    if (P.podeMover()) {
-      partes.push(blocoNovaAtividade());
-    }
-
-    /* ---- resumo da conversa, quando o site oferece ---- */
-
-    if (P.lerConversa) {
-      partes.push(P.blocoResumo());
-    }
+    const partes = [
+      cartaoDoProximo(dados.meuDia),
+      cartaoDasNotas(dados, rep),
+      filasDoDia(dados.contagens),
+      avisosDoDia(dados.alertas),
+    ];
 
     P.corpo.innerHTML = partes.filter(Boolean).join("");
     P.corpo.scrollTop = 0;

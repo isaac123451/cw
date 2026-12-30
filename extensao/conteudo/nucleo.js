@@ -196,6 +196,7 @@
     lembrete: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
     assistente: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
     ok: '<path d="M20 6 9 17l-5-5"/>',
+    colar: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-5a8.4 8.4 0 1 1 16.1-4.5z"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/>',
     copiar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     fora: '<path d="M15 3h6v6M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     direita: '<path d="m9 18 6-6-6-6"/>',
@@ -411,10 +412,13 @@
       const host = document.createElement("div");
       host.id = "cw-reputacao-aviso";
       const sombra = host.attachShadow({ mode: "open" });
-      const cor = tipo === "erro" ? "#9f1239" : "#5B2A86";
+      const cor = tipo === "erro" ? "#be123c" : "#1d1626";
       sombra.innerHTML = `<style>
-        .p { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; max-width: 360px; padding: 7px 12px; border-radius: 999px;
-          font: 600 12px/1.4 system-ui, sans-serif; color: #fff; background: #5B2A86; box-shadow: 0 8px 24px -12px rgba(40,10,70,.5); }
+        .p { position: fixed; left: 18px; bottom: 18px; z-index: 2147483646; max-width: 380px; padding: 9px 14px; border-radius: 12px;
+          font: 500 12.5px/1.45 "CW Geist", system-ui, sans-serif; color: #fff; box-shadow: 0 12px 32px -12px rgba(29,22,38,.55);
+          animation: sobe .22s cubic-bezier(.22,1,.36,1); }
+        @keyframes sobe { from { opacity: 0; transform: translateY(8px); } }
+        @media (prefers-reduced-motion: reduce) { .p { animation: none; } }
       </style><div class="p" role="status"></div>`;
       const pilula = sombra.querySelector(".p");
       pilula.textContent = String(texto ?? "");

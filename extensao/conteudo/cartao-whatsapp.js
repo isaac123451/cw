@@ -110,10 +110,10 @@
     }
     .topo { display: flex; align-items: center; gap: 6px; padding: 6px 7px 6px 8px; cursor: grab; border-bottom: 1px solid #f0ecf7; user-select: none; }
     .topo:active { cursor: grabbing; }
-    .marca { font-weight: 700; font-size: 10px; color: #fff; background: #5B2A86; border-radius: 5px; padding: 1px 4px; }
+    .marca { font-weight: 700; font-size: 10px; color: #fff; background: #7420c4; border-radius: 5px; padding: 1px 4px; }
     .nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 12px; }
     .espaco { flex: 1; }
-    .topo button { font: inherit; font-size: 11px; font-weight: 600; height: 20px; border: 0; border-radius: 6px; background: #f4f1fa; color: #5B2A86; cursor: pointer; padding: 0 7px; }
+    .topo button { font: inherit; font-size: 11px; font-weight: 600; height: 20px; border: 0; border-radius: 6px; background: #f4f1fa; color: #7420c4; cursor: pointer; padding: 0 7px; }
     .topo button.x { background: transparent; color: #6b6b76; width: 20px; padding: 0; font-size: 14px; }
     .topo button:hover { background: #ede9fe; color: #1f1f24; }
     .corpo { padding: 4px 6px 6px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -130,10 +130,10 @@
     .nivel.normal { background: #dcfce7; color: #166534; }
     .prazo { font-weight: 600; }
     .prazo.perigo { color: #be123c; } .prazo.atencao { color: #b45309; } .prazo.ok { color: #15803d; }
-    .audit { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; font-size: 11px; color: #5B2A86; }
+    .audit { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; font-size: 11px; color: #7420c4; }
     .pontos { display: inline-flex; gap: 2px; flex: none; }
     .pontos i { width: 6px; height: 6px; border-radius: 50%; background: #e4dcf3; }
-    .pontos i.feito { background: #5B2A86; }
+    .pontos i.feito { background: #7420c4; }
     .prox { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
     .escuro .audit { color: #d9c8f0; }
     .escuro .pontos i { background: #33424b; }

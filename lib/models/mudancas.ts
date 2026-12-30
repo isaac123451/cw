@@ -44,6 +44,57 @@ export interface Mudanca {
 }
 
 export const MUDANCAS: Mudanca[] = [
+  /* ---------------- a extensão nova (30/12, 1.1.98) ---------------- */
+  {
+    id: "extensao-no-lovable",
+    dia: "2026-12-30",
+    tipo: "novo",
+    frente: "extensao",
+    titulo: "A extensão fala com o CW Reputação novo",
+    texto:
+      "O CW Reputação novo está no Lovable da empresa. O popup da extensão oferece a mudança, e nas Opções um clique escolhe qual usar. Quem não mudar continua neste, do jeito que estava.",
+    href: "/extensao",
+  },
+  {
+    id: "extensao-faca-agora",
+    dia: "2026-12-30",
+    tipo: "novo",
+    frente: "extensao",
+    titulo: "Faça agora, dentro da conversa",
+    texto:
+      "Com o CW Reputação novo, um cartão no WhatsApp diz o próximo passo e traz a mensagem pronta. Um botão põe na caixa da conversa, outro registra na ficha. Quem envia é sempre você.",
+    href: "/extensao",
+  },
+  {
+    id: "extensao-desenho-novo",
+    dia: "2026-12-30",
+    tipo: "melhoria",
+    frente: "extensao",
+    titulo: "A extensão com o desenho novo",
+    texto:
+      "O painel, o botão, as Opções e o caso rápido ficaram claros e leves, com as cores da Cardápio Web. O tema escuro continua lá, para quem escolheu.",
+    href: "/extensao",
+  },
+  {
+    id: "extensao-painel-enxuto",
+    dia: "2026-12-30",
+    tipo: "melhoria",
+    frente: "extensao",
+    titulo: "O Painel da extensão em três partes",
+    texto:
+      "O que fazer, como estão as notas e o que ver agora. A agenda e os números repetidos saíram: eles já têm lugar.",
+    href: "/extensao",
+  },
+  {
+    id: "extensao-ponte-duplicada",
+    dia: "2026-12-30",
+    tipo: "correcao",
+    frente: "extensao",
+    titulo: "Fim do erro repetido da extensão",
+    texto:
+      "O registro da extensão com a plataforma falhava quando duas coisas pediam ao mesmo tempo. Agora é um por vez.",
+    href: "/extensao",
+  },
   /* ---------------- revisão de novembro (03/11) ---------------- */
   {
     id: "desfazer-respondeu-do-nps",

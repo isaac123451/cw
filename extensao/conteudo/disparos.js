@@ -154,7 +154,7 @@
     .painel { position: fixed; z-index: 2147483645; width: 300px; font: 12.5px/1.45 "CW Geist", system-ui, sans-serif; color: #1f1f24; background: #fff;
       border: 1px solid #e4dcf3; border-radius: 14px; box-shadow: 0 16px 40px -18px rgba(40, 10, 70, .45); }
     .topo { display: flex; align-items: center; gap: 6px; padding: 8px 10px; cursor: grab; border-bottom: 1px solid #f0ecf7; user-select: none; }
-    .marca { font-weight: 700; font-size: 10.5px; color: #fff; background: #5B2A86; border-radius: 6px; padding: 2px 5px; }
+    .marca { font-weight: 700; font-size: 10.5px; color: #fff; background: #7420c4; border-radius: 6px; padding: 2px 5px; }
     .titulo { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .corpo { padding: 8px 12px 12px; }
     p { margin: 0 0 4px; }
@@ -163,15 +163,15 @@
     .fase { margin-top: 6px; }
     .acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     button { font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid #e4e4e7; background: #fff; color: #3f3f46; border-radius: 9px; padding: 5px 9px; }
-    button:hover { border-color: #c4b5fd; color: #5B2A86; }
-    .principal { background: #5B2A86; color: #fff; border-color: #5B2A86; }
-    .principal:hover { background: #7B3FBF; color: #fff; }
+    button:hover { border-color: #c4b5fd; color: #7420c4; }
+    .principal { background: #7420c4; color: #fff; border-color: #7420c4; }
+    .principal:hover { background: #8d2be6; color: #fff; }
     .discreto { border-color: transparent; color: #8a8494; }
     @media (prefers-color-scheme: dark) {
       .painel { background: #1e1f25; color: #f1f1f4; border-color: #3b2e4d; }
       .topo { border-color: #2c2a33; } .lote { color: #9a9ba5; }
       button { background: #26272e; color: #e4e4e7; border-color: #3a3b44; }
-      .principal { background: #5B2A86; color: #fff; border-color: #5B2A86; }
+      .principal { background: #7420c4; color: #fff; border-color: #7420c4; }
     }
   `;
 

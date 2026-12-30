@@ -53,7 +53,8 @@ conferir(
 );
 
 /* ---- o painel ---- */
-const codigo = readFileSync(resolve(__dirname, "../extensao/conteudo/painel-contato.js"), "utf8");
+/* Os dois na ordem do manifesto: o cartão "Faça agora" (30/12/2026) é do segundo, e o primeiro o desenha. */
+const codigos = ["painel-contato.js", "painel-agora.js"].map((nome) => readFileSync(resolve(__dirname, "../extensao/conteudo", nome), "utf8"));
 
 async function painel() {
   const enviados: { tipo: string; [k: string]: unknown }[] = [];
@@ -83,6 +84,8 @@ async function painel() {
     icone: () => "",
     plural: (n: unknown, um: string, varios: string) => (Math.abs(Number(n)) === 1 ? um : varios),
     numero: (n: unknown) => String(n ?? "—"),
+    /* O caso do Reclame Aqui pelo ID da página (16/11/2026). */
+    rotuloDoCaso: (c: { idRa?: string; protocolo?: string }) => (c?.idRa ? `ID ${c.idRa}` : String(c?.protocolo ?? "")),
     enviar: async (m: { tipo: string }) => {
       enviados.push(m);
       if (m.tipo === "quemE") return { ok: true, dados: respostaQuemE };
@@ -97,7 +100,7 @@ async function painel() {
     console, Date, Map, Set, JSON, Math, String, Number, Boolean, Array, Object, RegExp, Promise, URL, encodeURIComponent,
   };
   vm.createContext(contexto);
-  vm.runInContext(codigo, contexto);
+  for (const codigo of codigos) vm.runInContext(codigo, contexto);
 
   const render = P.render as (d: unknown) => void;
 

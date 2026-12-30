@@ -141,7 +141,8 @@ console.log("\n— A fiação —\n");
   const resumo = ler("app/api/extensao/resumo/route.ts");
   conferir("o popup da extensão usa as mesmas contas", /oQueMoveANota\(casos\)/.test(resumo) && /conquistasDoDia\(\{ casos,/.test(resumo), true);
   const popup = ler("extensao/popup/popup.js");
-  conferir("e desenha o que move a nota e as conquistas", /function blocoDaNota\(/.test(popup) && /blocoDaNota\(meuDia, base\)/.test(popup), true);
+  /* Os nomes são do popup refeito em 30/12/2026: a nota com o que a move, e os avisos com o que já deu certo. */
+  conferir("e desenha o que move a nota e as conquistas", /\bblocoDasNotas\(dados\)/.test(popup) && /moveANota\?\.\[0\]/.test(popup) && /\bblocoDosAvisos\(dados\)/.test(popup) && /conquistas\.map/.test(popup), true);
 
   const bloco = ler("components/rotina/AgoraNoMeuDia.tsx");
   conferir("todo aviso tem saída (Resolver, ou o plano abaixo)", /Resolver/.test(bloco) && /no plano abaixo/.test(bloco), true);

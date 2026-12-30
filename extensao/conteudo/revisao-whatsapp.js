@@ -79,7 +79,7 @@
     .pilula.so-icone { width: 24px; padding: 0; justify-content: center; color: var(--s); opacity: .7; }
     .pilula.so-icone:hover { opacity: 1; }
     .ponto { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
-    .perigo { background: #e11d48; } .atencao { background: #f59e0b; } .neutro { background: #a1a1aa; } .ok { background: #22c55e; } .reter { background: #7c3aed; }
+    .perigo { background: #e11d48; } .atencao { background: #f59e0b; } .neutro { background: #a1a1aa; } .ok { background: #22c55e; } .reter { background: #8d2be6; }
     .balao { width: 320px; max-height: 260px; display: flex; flex-direction: column; box-sizing: border-box; padding: 8px 10px; border-radius: 10px;
       background: var(--f); border: 1px solid var(--b); box-shadow: 0 8px 24px -8px rgba(0,0,0,.35); }
     .conteudo { overflow: auto; min-height: 0; }
@@ -89,7 +89,7 @@
     b { font-weight: 600; }
     .revisado { margin: 6px 0 2px; padding: 6px 8px; border-radius: 7px; background: var(--h); white-space: pre-wrap; max-height: 110px; overflow: auto; }
     .acoes { display: flex; gap: 12px; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--b); }
-    .acoes button, .link { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #7c3aed; cursor: pointer; }
+    .acoes button, .link { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #8d2be6; cursor: pointer; }
     .escuro .acoes button, .escuro .link { color: #b9a4f5; }
     .acoes button:hover, .link:hover { text-decoration: underline; }
     .acoes .fim { margin-left: auto; color: var(--s); font-weight: 500; }

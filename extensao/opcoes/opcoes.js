@@ -1,203 +1,176 @@
-import {
-  gravarConfig,
-  lerConfig,
-  normalizarBase,
-  padraoDeOrigem,
-} from "../comum/config.js";
+import { gravarConfig, lerConfig, normalizarBase, padraoDeOrigem, PLATAFORMAS } from "../comum/config.js";
 
 /**
- * Tela de opções.
+ * As Opções (refeitas em 30/12/2026).
  *
- * O passo que não dá para pular é a permissão de origem: o endereço de
- * produção não pode estar no manifesto (varia por instalação), então
- * entra como permissão opcional e precisa ser concedida por você, num
- * clique. Sem ela, `chrome.cookies` não lê a sessão e o `fetch` não
- * atravessa — a extensão fica muda.
+ * A primeira pergunta é qual CW Reputação a pessoa usa: um clique, e a tela
+ * já diz se está conectada e, quando não está, o que falta. Antes era um
+ * campo de endereço para digitar e dois botões. O resto são interruptores,
+ * uma frase cada, e cada um se guarda no clique.
  */
-
-const campoBase = document.getElementById("base");
-const aviso = document.getElementById("aviso");
+const $ = (id) => document.getElementById(id);
+const campoBase = $("base");
+const aviso = $("aviso");
 
 const caixas = {
-  autoAbrir: document.getElementById("autoAbrir"),
-  empurrar: document.getElementById("empurrar"),
-  contador: document.getElementById("contador"),
-  aviso: document.getElementById("aviso-diario"),
-  lembretes: document.getElementById("lembretes"),
-  prazos: document.getElementById("prazos"),
-  etiquetasLista: document.getElementById("etiquetasLista"),
-  revisaoDaMensagem: document.getElementById("revisaoDaMensagem"),
-  cartaoNoWhatsapp: document.getElementById("cartaoNoWhatsapp"),
-  esperaNoMeuDia: document.getElementById("esperaNoMeuDia"),
-  completarSozinho: document.getElementById("completarSozinho"),
-  vigia: document.getElementById("vigia"),
-  iaDoDia: document.getElementById("iaDoDia"),
+  autoAbrir: $("autoAbrir"),
+  empurrar: $("empurrar"),
+  contador: $("contador"),
+  aviso: $("aviso-diario"),
+  lembretes: $("lembretes"),
+  prazos: $("prazos"),
+  etiquetasLista: $("etiquetasLista"),
+  revisaoDaMensagem: $("revisaoDaMensagem"),
+  cartaoNoWhatsapp: $("cartaoNoWhatsapp"),
+  esperaNoMeuDia: $("esperaNoMeuDia"),
+  completarSozinho: $("completarSozinho"),
+  vigia: $("vigia"),
+  iaDoDia: $("iaDoDia"),
 };
 
+let apagar = 0;
 function mostrar(texto, tipo = "ok") {
   aviso.textContent = texto;
-  aviso.className = `aviso mostrar ${tipo}`;
+  aviso.className = `mostrar ${tipo}`;
+  clearTimeout(apagar);
+  apagar = setTimeout(() => (aviso.className = tipo), 2600);
 }
+
+const enviar = (mensagem) =>
+  new Promise((ok) =>
+    chrome.runtime.sendMessage(mensagem, (r) => {
+      const falha = chrome.runtime.lastError;
+      ok(falha ? { ok: false, erro: falha.message } : r);
+    })
+  );
 
 /* ---------- tema ---------- */
 
-const botoesTema = [
-  ...document.querySelectorAll("[data-tema]"),
-];
+const botoesTema = [...document.querySelectorAll("[data-tema]")].filter((b) => b.tagName === "BUTTON");
 
-/**
- * O atributo vive no `<html>`, não no `<body>`.
- *
- * É o que a folha de estilo consulta, e é o mesmo lugar onde o popup e
- * o painel guardam a escolha — três superfícies lendo a mesma chave em
- * vez de cada uma inventando a sua.
- */
 function aplicarTema(tema) {
-
-  const valor = ["auto", "claro", "escuro"].includes(tema)
-    ? tema
-    : "auto";
-
+  const valor = ["auto", "claro", "escuro"].includes(tema) ? tema : "claro";
   document.documentElement.dataset.tema = valor;
-
-  for (const botao of botoesTema) {
-    botao.setAttribute(
-      "aria-pressed",
-      String(botao.dataset.tema === valor)
-    );
-  }
+  for (const b of botoesTema) b.setAttribute("aria-pressed", String(b.dataset.tema === valor));
 }
 
-for (const botao of botoesTema) {
-  botao.addEventListener("click", async () => {
-    aplicarTema(botao.dataset.tema);
-    await gravarConfig({ tema: botao.dataset.tema });
-    mostrar("Tema salvo.", "ok");
+for (const b of botoesTema) {
+  b.addEventListener("click", async () => {
+    aplicarTema(b.dataset.tema);
+    await gravarConfig({ tema: b.dataset.tema });
+    mostrar("Tema guardado.");
   });
 }
 
-async function carregar() {
+/* ---------- qual CW Reputação ---------- */
 
-  const config = await lerConfig();
-
-  campoBase.value = config.base ?? "";
-
-  caixas.autoAbrir.checked = Boolean(config.autoAbrir);
-  caixas.empurrar.checked = config.empurrar !== false;
-  caixas.contador.checked = Boolean(config.contador);
-  caixas.aviso.checked = Boolean(config.aviso);
-  caixas.lembretes.checked = Boolean(config.lembretes);
-  caixas.prazos.checked = config.prazos !== false;
-  caixas.etiquetasLista.checked = config.etiquetasLista !== false;
-  caixas.revisaoDaMensagem.checked = config.revisaoDaMensagem !== false;
-  caixas.cartaoNoWhatsapp.checked = config.cartaoNoWhatsapp !== false;
-  caixas.esperaNoMeuDia.checked = config.esperaNoMeuDia !== false;
-  caixas.completarSozinho.checked = config.completarSozinho !== false;
-  caixas.vigia.checked = config.vigia !== false;
-  caixas.iaDoDia.checked = config.iaDoDia !== false;
-
-  aplicarTema(config.tema);
+function desenharCasas(base, digitando = false) {
+  const conhecida = PLATAFORMAS.find((p) => p.base === base);
+  const outra = digitando || (base && !conhecida);
+  $("casas").innerHTML = "";
+  const itens = [...PLATAFORMAS, { id: "outro", nome: "Outro endereço", detalhe: outra && !digitando ? base : "O app publicado, por exemplo.", base: "" }];
+  for (const p of itens) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "casa";
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(p.id === "outro" ? Boolean(outra) : !outra && p.base === base));
+    const nome = document.createElement("b");
+    nome.textContent = p.nome;
+    const detalhe = document.createElement("span");
+    detalhe.textContent = p.detalhe;
+    b.append(nome, detalhe);
+    b.addEventListener("click", () => {
+      if (p.id !== "outro") return usar(p.base);
+      desenharCasas(base, true);
+      campoBase.focus();
+    });
+    $("casas").append(b);
+  }
+  $("outro").hidden = !outra;
 }
+
+/**
+ * O pedido de permissão só funciona dentro de um clique. Os dois endereços
+ * conhecidos já estão no manifesto, e o Chrome não pergunta nada.
+ */
+async function usar(valor) {
+  const base = normalizarBase(valor);
+  if (!base) return mostrar("Este endereço não parece certo.", "erro");
+  campoBase.value = base;
+  const concedida = await chrome.permissions.request({ origins: [padraoDeOrigem(base)] });
+  if (!concedida) return mostrar("Sem a permissão, a extensão não fala com esse endereço.", "erro");
+  await gravarConfig({ base, ficarNoAntigo: true });
+  desenharCasas(base);
+  await testar();
+}
+
+$("salvar").addEventListener("click", () => usar(campoBase.value));
+campoBase.addEventListener("keydown", (e) => e.key === "Enter" && usar(campoBase.value));
+
+/* ---------- está conectada? ---------- */
+
+const O_QUE_FAZER = {
+  lovable: ["Falta entrar no Lovable", "Abra o CW Reputação numa aba e entre com a sua conta. Com ela aberta, a extensão trabalha sozinha.", "Abrir", ""],
+  sessao: ["Falta entrar no CW Reputação", "A extensão usa a sua sessão deste navegador.", "Entrar", "/login"],
+  versao: ["A plataforma é mais antiga que a extensão", "Ela se acerta quando a versão nova entrar no ar.", "", ""],
+  rede: ["Sem conexão com a plataforma", "Confira a internet e teste de novo.", "", ""],
+};
+
+function dizer(estado, titulo, frase, botao = "", url = "") {
+  const caixa = $("ligacao");
+  caixa.dataset.estado = estado;
+  const b = document.createElement("b");
+  b.textContent = titulo;
+  const s = document.createElement("span");
+  s.textContent = frase;
+  $("ligacao-texto").replaceChildren(b, s);
+  $("resolver").hidden = !botao;
+  $("resolver").textContent = botao;
+  $("resolver").onclick = () => chrome.tabs.create({ url });
+}
+
+async function testar() {
+  dizer("", "Conferindo…", "");
+  const base = normalizarBase((await lerConfig()).base);
+  const r = await enviar({ tipo: "sessao" });
+  if (!r?.ok) {
+    const [titulo, frase, botao, caminho] = O_QUE_FAZER[r?.codigo] ?? ["Não deu para conectar", r?.erro ?? "Teste de novo.", "", ""];
+    return dizer("ruim", titulo, frase, botao, base + caminho);
+  }
+  const pessoa = r.dados?.usuario;
+  if (pessoa) return dizer("bom", `Conectada como ${pessoa.nome}`, base.replace(/^https?:\/\//, ""));
+  if (r.dados?.demonstracao) return dizer("bom", "Conectada, em modo demonstração", "Sem banco: os dados são de exemplo.");
+  const [titulo, frase, botao, caminho] = O_QUE_FAZER.sessao;
+  return dizer("ruim", titulo, frase, botao, base + caminho);
+}
+
+$("testar").addEventListener("click", testar);
+/* Entrou na outra aba e voltou: a tela confere sozinha. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && $("ligacao").dataset.estado === "ruim") testar();
+});
+
+/* ---------- os interruptores ---------- */
+
+const LIGADO_SEM_ESCOLHA = new Set(["empurrar", "prazos", "etiquetasLista", "revisaoDaMensagem", "cartaoNoWhatsapp", "esperaNoMeuDia", "completarSozinho", "vigia", "iaDoDia"]);
 
 for (const [chave, caixa] of Object.entries(caixas)) {
   caixa.addEventListener("change", async () => {
     await gravarConfig({ [chave]: caixa.checked });
-    mostrar("Preferência salva.", "ok");
+    mostrar(caixa.checked ? "Ligado." : "Desligado.");
   });
 }
 
-document
-  .getElementById("salvar")
-  .addEventListener("click", async () => {
-
-    const base = normalizarBase(campoBase.value);
-
-    if (!base) {
-      mostrar(
-        "Endereço inválido. Use algo como https://cw-rho-eight.vercel.app",
-        "erro"
-      );
-      return;
-    }
-
-    campoBase.value = base;
-
-    const origem = padraoDeOrigem(base);
-
-    /**
-     * `chrome.permissions.request` só funciona a partir de um clique —
-     * daí ela viver aqui dentro, e não no `salvar` automático das
-     * caixas de seleção.
-     */
-    const concedida = await chrome.permissions.request({
-      origins: [origem],
-    });
-
-    if (!concedida) {
-      mostrar(
-        "Sem a permissão a extensão não consegue ler sua sessão nem consultar a aplicação.",
-        "erro"
-      );
-      return;
-    }
-
-    await gravarConfig({ base });
-
-    await testar();
-  });
-
-document
-  .getElementById("testar")
-  .addEventListener("click", () => testar());
-
-async function testar() {
-
-  mostrar("Testando…", "ok");
-
-  const resposta = await new Promise((resolver) => {
-    chrome.runtime.sendMessage(
-      { tipo: "sessao" },
-      (r) => {
-        const falha = chrome.runtime.lastError;
-        resolver(
-          falha
-            ? { ok: false, erro: falha.message }
-            : r
-        );
-      }
-    );
-  });
-
-  if (!resposta?.ok) {
-    mostrar(
-      resposta?.erro ?? "Falha desconhecida.",
-      "erro"
-    );
-    return;
+(async () => {
+  const config = await lerConfig();
+  aplicarTema(config.tema);
+  const base = normalizarBase(config.base);
+  campoBase.value = PLATAFORMAS.some((p) => p.base === base) ? "" : base;
+  desenharCasas(base);
+  for (const [chave, caixa] of Object.entries(caixas)) {
+    caixa.checked = LIGADO_SEM_ESCOLHA.has(chave) ? config[chave] !== false : Boolean(config[chave]);
   }
-
-  const dados = resposta.dados;
-
-  if (dados.usuario) {
-    mostrar(
-      `Conectado como ${dados.usuario.nome} (${dados.usuario.papel}).`,
-      "ok"
-    );
-    return;
-  }
-
-  if (dados.demonstracao) {
-    mostrar(
-      "Conectado, mas a aplicação está em modo demonstração (sem banco). Os dados são os de exemplo.",
-      "ok"
-    );
-    return;
-  }
-
-  mostrar(
-    "A aplicação respondeu, mas você não está logado nela. Abra o CW Reputação neste navegador e entre com sua conta.",
-    "erro"
-  );
-}
-
-carregar();
+  $("versao").textContent = `Versão ${chrome.runtime.getManifest().version}`;
+  await testar();
+})();

@@ -836,6 +836,10 @@
     }
   }
 
+  /* O cartão "Faça agora" usa a mesma escrita em três camadas (30/12/2026). */
+  CW.colarNaCaixa = colar;
+  CW.temCaixa = () => Boolean(caixa());
+
   async function usar(id) {
     const item = lista.find(
       (candidato) => candidato.id === id

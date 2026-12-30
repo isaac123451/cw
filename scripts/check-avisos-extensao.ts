@@ -25,7 +25,10 @@ function conferir(titulo: string, obtido: unknown, esperado: unknown) {
 }
 
 const P: Record<string, unknown> = {};
-const janela = { CWReputacao: { escapar: (t: string) => t }, __cwPainel: P };
+/* Sem o ID da página, o rótulo é o protocolo — a mesma régua de `nucleo.js` (16/11/2026). */
+const rotuloDoCaso = (c: { idRa?: string; protocolo?: string }) => (c?.idRa ? `ID ${c.idRa}` : String(c?.protocolo ?? ""));
+const plural = (n: number, um: string, varios: string) => (Math.abs(n) === 1 ? um : varios);
+const janela = { CWReputacao: { escapar: (t: string) => t, rotuloDoCaso, plural }, __cwPainel: P };
 runInNewContext(readFileSync(resolve(__dirname, "../extensao/conteudo/painel-contato.js"), "utf8"), {
   window: janela,
   /* O painel ouve cliques no documento (copiar a mensagem do momento, 1.103). */
@@ -252,12 +255,12 @@ const abasHtml = blocoAbas(
   { agora: ["<div>resumo</div>"], dossie: ["<div>dossie</div>"], responder: [""], historico: ["<div>casos</div>"] },
   { totalCasos: 3, macros: [] }
 );
-const botoesDasAbas = [...abasHtml.matchAll(/data-aba="([a-z]+)"\s+aria-selected="(true|false)">([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`);
-conferir("cinco abas, a primeira é Agora", botoesDasAbas, ["agora:true", "dossie:false", "responder:false", "historico:false", "caso:false"]);
-conferir("só a aba ativa aparece", [...abasHtml.matchAll(/data-aba="([a-z]+)"( hidden)?>/g)].map((m) => `${m[1]}${m[2] ? ":oculta" : ""}`), ["agora", "dossie:oculta", "responder:oculta", "historico:oculta", "caso:oculta"]);
-conferir("aba que não veio no objeto (a Caso sem caso) não derruba o painel", abasHtml.includes("Sem caso para este contato"), true);
-conferir("Histórico conta as reclamações", /Histórico <span class="aba-contagem">3<\/span>/.test(abasHtml), true);
-conferir("aba vazia explica o que falta", abasHtml.includes("Sem textos aprovados para este caso"), true);
+const botoesDasAbas = [...abasHtml.matchAll(/data-aba="([a-z]+)"\s+aria-selected="(true|false)"(?: title="[^"]*")?>([^<]+)/g)].map((m) => `${m[1]}:${m[2]}`);
+conferir("cinco abas, a primeira é Agora", botoesDasAbas, ["agora:true", "responder:false", "historico:false", "dossie:false", "caso:false"]);
+conferir("só a aba ativa aparece", [...abasHtml.matchAll(/data-aba="([a-z]+)"( hidden)?>/g)].map((m) => `${m[1]}${m[2] ? ":oculta" : ""}`), ["agora", "responder:oculta", "historico:oculta", "dossie:oculta", "caso:oculta"]);
+conferir("aba que não veio no objeto (a Caso sem caso) não derruba o painel", abasHtml.includes("Este contato não tem caso."), true);
+conferir("Histórico conta as reclamações, na dica (30/12/2026)", /title="3 reclamações">Histórico</.test(abasHtml), true);
+conferir("aba vazia explica o que falta", abasHtml.includes("Sem texto aprovado para este caso"), true);
 Pm.abaDoContato = "historico";
 conferir("a aba escolhida vale no redesenho", /data-aba="historico"\s+aria-selected="true"/.test(blocoAbas({ agora: [], dossie: [], responder: [], historico: [] }, {})), true);
 definir({ telefone: "11900000000", nome: "Contato Novo" });
