@@ -4,7 +4,7 @@ import {
   isReclameAqui,
   isSocial,
 } from "@/lib/services/case.service";
-import { parseElapsed } from "@/lib/services/reputation.service";
+import { minutosAteResponder } from "@/lib/services/reputation.service";
 
 export interface OwnerLoad {
   owner: string;
@@ -91,7 +91,7 @@ export function byChannelSummary(
       );
 
       const tempos = items
-        .map((item) => parseElapsed(item.responseTime))
+        .map(minutosAteResponder)
         .filter(
           (value): value is number => value !== null
         );
@@ -198,7 +198,7 @@ export function responseBuckets(
   ];
 
   const tempos = cases
-    .map((item) => parseElapsed(item.responseTime))
+    .map(minutosAteResponder)
     .filter((value): value is number => value !== null);
 
   let anterior = 0;

@@ -10,7 +10,7 @@ import {
   type ClienteEmCancelamento,
 } from "@/lib/models/cancelamento";
 import { clientesEmRisco } from "@/lib/models/clienteEmRisco";
-import { familiaDoTexto } from "@/lib/models/catalogoDeCausas";
+import { ehDeConsumidor } from "@/lib/models/catalogoDeCausas";
 import { riscoDeCancelamento, type RiscoDeCancelamento } from "@/lib/models/riscoDeCancelamento";
 import { CLOSED_STATUS } from "@/lib/services/case.service";
 import { nomeDeContatoValido } from "@/lib/models/conversa";
@@ -87,6 +87,7 @@ export async function lerCancelamento(prisma: PrismaClient) {
     prisma.mensagemDaConversa.findMany({
       where: { de: { in: ["cliente", "nos"] } },
       select: {
+        de: true,
         texto: true,
         em: true,
         criadoEm: true,
@@ -136,6 +137,7 @@ export async function lerCancelamento(prisma: PrismaClient) {
   const paraMensagens: MensagemParaCancelamento[] = mensagens.map((m) => ({
     conversaId: m.conversa.id,
     texto: m.texto,
+    nossa: m.de === "nos",
     quando: (m.em ?? m.criadoEm).toISOString(),
     caseProtocolo: m.conversa.case?.protocol,
     contaId: m.conversa.establishmentId ?? undefined,
@@ -237,6 +239,7 @@ export async function lerReclamacoesComRisco(
         customer: true,
         title: true,
         description: true,
+        publicResponse: true,
         status: true,
         criterios: true,
         churnRisk: true,
@@ -270,7 +273,12 @@ export async function lerReclamacoesComRisco(
       : 0;
     const detrator = detratores.find((r) => (c.establishmentId && r.establishmentId === c.establishmentId) || (c.email && r.email && r.email.toLowerCase() === c.email.toLowerCase()));
     /* O que a Retenção já sabe do cliente: retido sai da lista; "não é cancelamento" tira o pedido; cancelado vira recuperação. */
-    const desfecho = opcoes.desfechos?.get(c.protocol);
+    const desfecho =
+      opcoes.desfechos?.get(c.protocol) ??
+      /* Quem comprou no restaurante fala em cancelar o pedido, e não o plano (30/12/2026). */
+      (ehDeConsumidor({ titulo: c.title, relato: c.description, resposta: c.publicResponse })
+        ? "nao-e-cancelamento"
+        : undefined);
     if (desfecho === "retido" && !opcoes.caseId) continue;
     const risco = riscoDeCancelamento({
       desfecho,
@@ -333,6 +341,7 @@ export async function lerReclamacoesForaDaConta(prisma: PrismaClient, naConta: S
       customer: true,
       title: true,
       description: true,
+      publicResponse: true,
       status: true,
       criterios: true,
       churnRisk: true,
@@ -361,11 +370,9 @@ export async function lerReclamacoesForaDaConta(prisma: PrismaClient, naConta: S
       resolvido: c.resolved,
     });
     /* Reclamação de consumidor final (o pedido de comida que não chegou) não é cliente da Cardápio Web pedindo para sair. */
-    const tituloNormal = c.title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-    const consumidor =
-      familiaDoTexto(`${c.title}\n${c.description ?? ""}`)?.id === "consumidor-final" ||
-      /pedido (pago|nao (foi )?entregue|nao chegou)|(restaurante|estabelecimento|loja) fechad/.test(tituloNormal);
-    const parece = risco.nivel !== "baixo" && !consumidor;
+    const parece =
+      risco.nivel !== "baixo" &&
+      !ehDeConsumidor({ titulo: c.title, relato: c.description, resposta: c.publicResponse });
     saida.push({
       id: c.id,
       protocolo: c.protocol,

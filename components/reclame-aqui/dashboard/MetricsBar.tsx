@@ -17,7 +17,6 @@ import {
 import { useScopedCases } from "@/lib/context/useScopedCases";
 import { isOpen, naSituacao, seteDiasAtras } from "@/lib/services/case.service";
 import { useGoals } from "@/lib/context/GoalsContext";
-import { parseElapsedText } from "@/lib/services/case.mapper";
 import { usePainelDoPortal } from "@/lib/hooks/usePainelDoPortal";
 import { resumoComPainel } from "@/lib/models/painelOficial";
 
@@ -31,6 +30,7 @@ import {
   getRange,
   getReputation,
   inRange,
+  minutosAteResponder,
   ptBR,
   RA1000_BAND,
   RA1000_TARGETS,
@@ -100,7 +100,7 @@ export default function MetricsBar() {
       .filter(
         (item) => respondida(item)
       )
-      .map((item) => parseElapsedText(item.responseTime))
+      .map(minutosAteResponder)
       .filter((valor): valor is number => valor !== null)
       .sort((a, b) => a - b);
 

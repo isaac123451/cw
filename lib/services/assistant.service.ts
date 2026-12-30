@@ -17,13 +17,13 @@ import {
   pendingEvaluations,
   ptBR,
   hojeNaOperacao,
+  minutosAteResponder,
   scoreBands,
   scoreFrom,
 } from "@/lib/services/reputation.service";
 
 import { slaStatus } from "@/lib/services/sla.service";
 import { isOpen, isReclameAqui } from "@/lib/services/case.service";
-import { parseElapsedText } from "@/lib/services/case.mapper";
 import { slugify } from "@/lib/services/slug";
 
 /*
@@ -718,9 +718,7 @@ const skills: Skill[] = [
           (item) =>
             respondida(item)
         )
-        .map((item) =>
-          parseElapsedText(item.responseTime)
-        )
+        .map(minutosAteResponder)
         .filter(
           (valor): valor is number => valor !== null
         )

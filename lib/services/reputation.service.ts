@@ -575,6 +575,30 @@ export function parseElapsed(
   return (d ? Number(d[1]) * 1440 : 0) + (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
 }
 
+/**
+ * Quanto a reclamação esperou pela resposta pública, em minutos (30/12/2026).
+ *
+ * O tempo gravado vem do portal, e as reclamações que chegam pela extensão não o
+ * trazem: só o dia da resposta. Contando só o gravado, a janela de junho a novembro
+ * enxergava 43 de 113 e dizia 6 dias; o portal mostrava 16 dias e 19 horas. Com a
+ * diferença entre os dias no lugar do que falta, a conta dá 16,7 dias. Onde existem
+ * os dois (329 reclamações), eles diferem em 0,18 dia em média.
+ */
+export function minutosAteResponder(
+  item: Pick<Case, "responseTime" | "publicResponseAt" | "createdAt">
+): number | null {
+  const gravado = parseElapsed(item.responseTime);
+  if (gravado !== null) return gravado;
+  if (!item.publicResponseAt) return null;
+  const dias = Math.round(
+    (Date.parse(`${diaNaOperacao(item.publicResponseAt)}T00:00:00Z`) -
+      Date.parse(`${item.createdAt.slice(0, 10)}T00:00:00Z`)) /
+      86_400_000
+  );
+  /* No mesmo dia conta como um minuto: respondida, e na primeira faixa. */
+  return Number.isFinite(dias) && dias >= 0 ? Math.max(dias * 1440, 1) : null;
+}
+
 /** Minutos → "19 dias e 17 horas", como o painel do Reclame Aqui. */
 export function formatElapsed(minutes: number) {
 
@@ -622,7 +646,7 @@ export function getRawCounts(
   const evaluatedCases = cases.filter(contaParaNota);
 
   const tempos = cases
-    .map((item) => parseElapsed(item.responseTime))
+    .map(minutosAteResponder)
     .filter((value): value is number => value !== null);
 
   return {

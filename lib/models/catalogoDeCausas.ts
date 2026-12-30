@@ -66,7 +66,7 @@ export const FAMILIAS_DE_CAUSA: FamiliaDeCausa[] = [
       pizza". O lojista também fala de pedido e de pizza ("os pedidos de
       pizza não imprimem") — e esse é caso de impressão, não daqui.
     */
-    padrao: /\bmeu pedido (nao|veio|atras|foi cancelad|chegou)|(restaurante|lanchonete|pizzaria|hamburgueria|estabelecimento) (cancelou|nao (entregou|me respond|devolv))|nao recebi (o |meu )?pedido|pedi (uma|um|o|a) (pizza|lanche|comida|marmita|acai|hamburguer|esfiha)|(comida|lanche|pizza) (chegou|veio) (fri|errad|estragad)/,
+    padrao: /\bmeu pedido (nao|veio|atras|foi cancelad|chegou)|(restaurante|lanchonete|pizzaria|hamburgueria|estabelecimento) (cancelou|nao (entregou|me respond|me retorn|devolv|resolve))|nao recebi ((o |a )?(meu |minha )?)(pedido|pizza|lanche|comida|marmita|acai|hamburguer|esfiha|refeicao)\b|recebi (a |o |uma |um )?(pizza|lanche|comida|marmita|hamburguer|esfiha|refeicao) (errad|fri|cru|estragad|trocad)|pedi (uma|um|o|a) (pizza|lanche|comida|marmita|acai|hamburguer|esfiha)|(comida|lanche|pizza) (chegou|veio) (fri|errad|estragad|cru)|(fiz|realizei|efetuei) (um |o |meu )?(pedido|pix|pagamento).{0,80}\b(na|no|junto a|ao) .{0,30}(pizzaria|hamburgueria|lanchonete|restaurante)/,
     detalha: ["Logística", "Outro"],
   },
   {
@@ -257,6 +257,27 @@ const chave = (s: string) => normalizarTexto(s).trim().replace(/\s+/g, " ");
 export function familiaDoTexto(texto: string): FamiliaDeCausa | undefined {
   const normal = normalizarTexto(texto);
   return FAMILIAS_DE_CAUSA.find((f) => f.padrao.test(normal));
+}
+
+/** O título de quem comprou: "Pedido não entregue", "Pedido pago em restaurante fechado". */
+const TITULO_DE_CONSUMIDOR = /pedido (de \w+ )?(pago|nao (foi )?entregue|nao chegou)/;
+/** O que a equipe responde quando o problema é da loja, e não da plataforma. */
+const RESPOSTA_A_CONSUMIDOR =
+  /fornecedora de tecnologia|realizad[oa]s? (diretamente )?pelo proprio (estabelecimento|restaurante)|nao (possui|possuimos|temos|tem) acesso aos (recursos|valores)/;
+
+/**
+ * A reclamação é de quem comprou no restaurante, e não de um cliente da Cardápio Web.
+ *
+ * Em 30/12/2026, uma consumidora que pediu o cancelamento da pizza que não chegou
+ * contava como cliente retido. A nossa resposta também diz: quem atendeu já explicou
+ * que a loja é quem entrega e devolve.
+ */
+export function ehDeConsumidor(c: { titulo: string; relato?: string | null; resposta?: string | null }) {
+  return (
+    familiaDoTexto(`${c.titulo}\n${c.relato ?? ""}`)?.id === "consumidor-final" ||
+    TITULO_DE_CONSUMIDOR.test(normalizarTexto(c.titulo)) ||
+    RESPOSTA_A_CONSUMIDOR.test(normalizarTexto(c.resposta ?? ""))
+  );
 }
 
 /** A família de uma causa já cadastrada, pelo nome. */

@@ -1,7 +1,7 @@
 import { Case } from "@/lib/models/case";
 import { CategoryOption } from "@/lib/models/settings";
 
-import { parseElapsed } from "@/lib/services/reputation.service";
+import { minutosAteResponder } from "@/lib/services/reputation.service";
 import { SlaSituation } from "@/lib/services/sla.service";
 
 export interface CategoryTime {
@@ -81,7 +81,7 @@ export function responseByCategory(
 
   for (const item of cases) {
 
-    const minutos = parseElapsed(item.responseTime);
+    const minutos = minutosAteResponder(item);
 
     // Sem tempo preenchido não entra na base. Contar como zero puxaria
     // os números para baixo por falta de dado, não por desempenho.

@@ -2,7 +2,6 @@ import {
   Case,
   respondida,
 } from "@/lib/models/case";
-import { parseElapsedText } from "@/lib/services/case.mapper";
 import { comoEstavaNoDia } from "@/lib/models/indiceRA";
 
 import {
@@ -11,6 +10,7 @@ import {
   getRange,
   getRawCounts,
   inRange,
+  minutosAteResponder,
   PeriodKey,
   hojeNaOperacao,
   scoreFrom,
@@ -124,22 +124,6 @@ export interface MonthlyIndices {
   window?: string;
 }
 
-function parseMinutes(value?: string): number | null {
-
-  if (!value || value === "-") return null;
-
-  const min = value.match(/^(\d+)\s*min$/);
-  if (min) return Number(min[1]);
-
-  const hours = value.match(/^(\d+)\s*h$/);
-  if (hours) return Number(hours[1]) * 60;
-
-  const days = value.match(/^(\d+)\s*dias?$/);
-  if (days) return Number(days[1]) * 1440;
-
-  return null;
-}
-
 /**
  * Os índices de um ponto. `raw` vem pronto no mês isolado — a conta única
  * de `contasDoMes` (1.121); sem ele, a das próprias reclamações (a janela
@@ -155,7 +139,7 @@ function indicesOf(
   const band = bandOf(summary.raScore);
 
   const tempos = items
-    .map((item) => parseMinutes(item.responseTime))
+    .map(minutosAteResponder)
     .filter((value): value is number => value !== null);
 
   return {
@@ -543,7 +527,7 @@ export function getDistribuicaoDeResposta(
   );
 
   const minutos = respondidas
-    .map((item) => parseElapsedText(item.responseTime))
+    .map(minutosAteResponder)
     .filter((valor): valor is number => valor !== null)
     .sort((a, b) => a - b);
 

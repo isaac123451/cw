@@ -1,3 +1,4 @@
+import { ehDeConsumidor } from "@/lib/models/catalogoDeCausas";
 import { motivosDoCancelamento } from "@/lib/models/motivoDoCancelamento";
 
 /**
@@ -76,7 +77,7 @@ const norma = (t: string) =>
 
 /** Pedido de cancelamento do plano — não do pedido do consumidor. */
 const PEDIDO =
-  /cancel(ar|amento|o|ei) (o |do |meu |minha |a |da |nosso |nossa )?(contrato|plano|assinatura|servico|sistema|conta|cardapio web|mensalidade)|(quero|vou|preciso|gostaria de|desejo|entendo que (voce )?deseja|queremos|vamos|solicito|solicitei|pedi|estou|considerando|pensando em|vou ter que|temos de|temos que|teremos que|teremos de|vamos ter que)( o)? (cancelar|cancelamento|cancelando)(?! (d?[oa] |meu |minha |o |um )?(pedido|entrega|compra))|solicitacao de cancelamento|pedido de cancelamento (do|da|de) (plano|contrato|assinatura|servico|sistema)|rescis|encerrar (o |meu |nosso )?contrato|trocar de (sistema|plataforma|empresa)|nao (vou |quero )?(mais )?renovar|nao quero mais (usar|o sistema|a plataforma|os servicos|o cardapio)|cancel(ar|amento d)a renovacao|cancelamento e (o )?reembolso|nada do cancelamento|confirma(ndo|cao d)o cancelamento|nao (consegue|conseguem|consigo|conseguimos) cancelar|(poderia|posso|podia) cancelar(?! (o |um |do |da |a )?pedido)|(o )?cliente (deseja|quer|pediu para|pede para|solicitou|solicita|esta|vai|decidiu) (o )?(cancelar|cancelamento|cancelando)(?! (o |um |do |da |a )?pedido)|cancelamento: o cliente pediu para cancelar/;
+  /cancel(ar|amento|o|ei) (o |do |meu |minha |a |da |nosso |nossa )?(contrato|plano|assinatura|servico|sistema|conta|cardapio web|mensalidade)|(quero|vou|preciso|gostaria de|desejo|entendo que (voce )?deseja|queremos|vamos|solicito|solicitei|pedi|estou|considerando|pensando em|vou ter que|temos de|temos que|teremos que|teremos de|vamos ter que)( o)? (cancelar|cancelamento|cancelando)(?! (d?[oa] |meu |minha |o |um )?(pedido|entrega|compra))|solicitacao de cancelamento|pedido de cancelamento (do|da|de) (plano|contrato|assinatura|servico|sistema)|\brescis|encerrar (o |meu |nosso )?contrato|trocar de (sistema|plataforma|empresa)|nao (vou |quero )?(mais )?renovar|nao quero mais (usar|o sistema|a plataforma|os servicos|o cardapio)|cancel(ar|amento d)a renovacao|cancelamento e (o )?reembolso|nada do cancelamento|confirma(ndo|cao d)o cancelamento|nao (consegue|conseguem|consigo|conseguimos) cancelar|(poderia|posso|podia) cancelar(?! (o |um |do |da |a )?pedido)|(o )?cliente (deseja|quer|pediu para|pede para|solicitou|solicita|esta|vai|decidiu) (o )?(cancelar|cancelamento|cancelando)(?! (o |um |do |da |a )?pedido)|cancelamento: o cliente pediu para cancelar/;
 
 /** Retido: ficou. */
 const RETIDO =
@@ -220,6 +221,8 @@ export interface NpsParaCancelamento {
 export interface MensagemParaCancelamento {
   conversaId: string;
   texto: string;
+  /** Fomos nós que escrevemos: "já migrei seu contato" não é o cliente dizendo que saiu. */
+  nossa?: boolean;
   quando: string;
   caseProtocolo?: string;
   contaId?: string;
@@ -407,8 +410,16 @@ export function juntarCancelamento(entrada: {
     if (c.prazoDoContato) g.prazos.push(c.prazoDoContato);
   };
 
+  /* Quem comprou no restaurante fala em cancelar o pedido, e não o plano; só entra se alguém marcar à mão. */
+  const deFora = new Set(
+    entrada.casos
+      .filter((c) => ehDeConsumidor(c) && !chavesDoCaso(c).some((k) => entrada.manuais?.has(k)))
+      .map((c) => c.protocolo)
+  );
+
   /* Os casos: o texto, a categoria e a causa, e a avaliação do caso de cancelamento. */
   for (const c of entrada.casos) {
+    if (deFora.has(c.protocolo)) continue;
     const sinais: SinalDeCancelamento[] = [];
     const base = { frente: c.frente, ref: c.protocolo } as const;
     for (const s of sinaisDoTexto(`${c.titulo}\n${c.relato ?? ""}`)) sinais.push({ ...base, tipo: s.tipo, quando: c.criadoEm, trecho: s.trecho, chegada: true });
@@ -476,7 +487,12 @@ export function juntarCancelamento(entrada: {
 
   /* As conversas guardadas: cada mensagem, ligada ao cliente pelo caso, pela conta, pelo NPS ou pelo telefone. */
   for (const m of entrada.mensagens) {
-    const sinais = sinaisDoTexto(m.texto);
+    if (m.caseProtocolo && deFora.has(m.caseProtocolo)) continue;
+    /* Na nossa mensagem o pedido vale ("entendo que você deseja cancelar"); o desfecho tem o jeito nosso de dizer. */
+    const daGente = m.nossa ? desfechoNaNossaFala(m.texto) : null;
+    const sinais = m.nossa
+      ? [...sinaisDoTexto(m.texto).filter((s) => s.tipo === "pedido"), ...(daGente ? [daGente] : [])]
+      : sinaisDoTexto(m.texto);
     if (!sinais.length) continue;
     const g = grupo(chavesDaMensagem(m));
     g.textos.push(m.texto);

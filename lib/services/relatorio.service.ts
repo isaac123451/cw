@@ -22,7 +22,7 @@ import {
   evaluationsToReach,
   formatElapsed,
   hasRA1000,
-  parseElapsed,
+  minutosAteResponder,
   ptBR,
   RA1000_BAND,
   RA1000_MINIMO_DE_AVALIACOES,
@@ -164,7 +164,7 @@ function montarAba(cases: Case[], dia: string, meses: 6 | 12, modo: "vigente" | 
   const comRespostas = { ...raw, answered: raw.answered + faltamRespostas };
   const alvoSelo = evaluationsToReach(comRespostas, RA1000_BAND, true);
 
-  const tempos = casos.map((c) => parseElapsed(c.responseTime)).filter((m): m is number => m !== null);
+  const tempos = casos.map(minutosAteResponder).filter((m): m is number => m !== null);
 
   return {
     meses,
