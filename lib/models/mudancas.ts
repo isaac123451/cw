@@ -44,6 +44,17 @@ export interface Mudanca {
 }
 
 export const MUDANCAS: Mudanca[] = [
+  /* ---------------- a mensagem sem lacuna (30/12, 1.2.1) ---------------- */
+  {
+    id: "mensagem-sem-lacuna",
+    dia: "2026-12-30",
+    tipo: "novo",
+    frente: "extensao",
+    titulo: "Nenhuma mensagem sai com “[nome]” em branco",
+    texto:
+      "Se sobrar um espaço do modelo sem preencher, o primeiro Enter do WhatsApp não manda, e a extensão diz o que falta. O segundo Enter manda assim mesmo.",
+    onde: "WhatsApp Web, em cima da caixa de escrever",
+  },
   /* ---------------- o Google pela extensão (30/12, 1.2.0) ---------------- */
   {
     id: "google-entra-sozinho",

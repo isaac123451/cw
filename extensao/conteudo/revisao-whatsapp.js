@@ -11,6 +11,10 @@
  * O balão só abre quando a pessoa clica, com uma linha por ponto e as ações
  * como links curtos.
  *
+ * Com um espaço do modelo sem preencher ("[nome]"), o primeiro Enter não
+ * manda: a pílula diz o que falta, e o segundo Enter manda assim mesmo
+ * (30/12/2026).
+ *
  * Duas camadas: na hora, sem IA (`revisao-regras.js`); e "Melhorar com IA",
  * que reescreve com a mesma intenção. Nada é enviado: "Usar" troca o texto
  * da caixa, e quem manda é a pessoa. Mora numa sombra própria, não rouba o
@@ -40,6 +44,9 @@
   let dispensadoPara = "";
   let estado = null;
   let ia = { para: "", pedindo: false, revisao: null, erro: "" };
+  /** O texto com lacuna que o Enter segurou, e até quando o próximo Enter manda. */
+  let segurado = { texto: "", ate: 0 };
+  const SEGURA_MS = 6000;
 
   /* A chave mora na configuração da extensão — a tela de opções liga de novo. */
   const desligada = () => CW.painel?.config?.revisaoDaMensagem === false;
@@ -148,6 +155,11 @@
     const n = r.avisos.length + (r.correcoes.length ? 1 : 0);
     if (iaDeste?.revisao) return `<button class="pilula" data-acao="alternar" title="Revisão da IA pronta"><span class="ponto ok"></span>Revisão pronta</button>`;
     if (iaDeste?.pedindo) return `<button class="pilula" data-acao="alternar"><span class="ponto neutro"></span>Revisando…</button>`;
+    if (r.lacunas?.length) {
+      const nome = r.lacunas[0].length > 28 ? `${r.lacunas[0].slice(0, 26)}…]` : r.lacunas[0];
+      const seguro = segurado.texto && Date.now() < segurado.ate;
+      return `<button class="pilula" data-acao="alternar" title="O espaço do modelo que ficou sem preencher"><span class="ponto perigo"></span>Falta preencher ${esc(nome)}${seguro ? `<span class="sutil">Enter de novo manda assim</span>` : ""}</button>`;
+    }
     if (n) return `<button class="pilula" data-acao="alternar" title="O que a revisão achou nesta mensagem"><span class="ponto ${piorTom(r)}"></span>${n} ${n === 1 ? "ajuste" : "ajustes"}</button>`;
     if (r.retencao) return `<button class="pilula" data-acao="alternar" title="O cliente falou em sair"><span class="ponto reter"></span>Reter cliente</button>`;
     return `<button class="pilula so-icone" data-acao="ia" title="Melhorar com IA">✦</button>`;
@@ -202,7 +214,7 @@
     const el = caixa();
     if (!el || desligada()) return esconder();
     const texto = textoDaCaixa(el);
-    if (texto.length < 8) {
+    if (texto.length < 8 && !CW.revisaoDaMensagem.lacunas(texto).length) {
       dispensadoPara = "";
       return esconder();
     }
@@ -306,6 +318,48 @@
         esconder();
       }
       aoDigitar();
+    },
+    true
+  );
+
+  /** A mensagem tem lacuna e ainda não foi confirmada: segura uma vez, e a próxima passa. */
+  function segurar(evento) {
+    if (desligada()) return;
+    const texto = textoDaCaixa(caixa());
+    if (!texto || !CW.revisaoDaMensagem.lacunas(texto).length) return;
+    if (segurado.texto === texto && Date.now() < segurado.ate) {
+      segurado = { texto: "", ate: 0 };
+      return;
+    }
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+    segurado = { texto, ate: Date.now() + SEGURA_MS };
+    dispensadoPara = "";
+    revisarAgora();
+    /* Passou o tempo: o convite do segundo Enter sai da pílula. */
+    setTimeout(() => {
+      if (segurado.texto === texto && Date.now() >= segurado.ate) {
+        segurado = { texto: "", ate: 0 };
+        revisarAgora();
+      }
+    }, SEGURA_MS + 50);
+  }
+
+  /* Na janela e antes de todos: o WhatsApp manda no próprio Enter da caixa. */
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      const el = caixa();
+      if (el && (e.target === el || el.contains(e.target))) segurar(e);
+    },
+    true
+  );
+  window.addEventListener(
+    "click",
+    (e) => {
+      const botao = e.target instanceof Element ? e.target.closest("footer button, footer [role=button]") : null;
+      if (botao && (botao.querySelector('[data-icon*="send"]') || /^(enviar|send)$/i.test(botao.getAttribute("aria-label") || ""))) segurar(e);
     },
     true
   );

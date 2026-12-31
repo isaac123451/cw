@@ -6,7 +6,8 @@
  * resposta, corrija a frase... coisas que podem piorar a relação com o
  * cliente, dicas do que responder até para reter."
  *
- * Três tipos de aviso:
+ * Quatro tipos de aviso:
+ * - **lacuna**: o espaço do modelo que ficou sem preencher ("[nome]");
  * - **correção**: erro comum de português, com a troca pronta;
  * - **relação**: o que costuma piorar a conversa com cliente insatisfeito;
  * - **retenção**: o cliente falou em cancelar, e o rascunho não segura.
@@ -57,6 +58,17 @@
   /* O rascunho tentando reter: reconhece, propõe ou oferece algo. */
   const TENTA_RETER = /\b(entendo|entendi|sinto muito|lamento|vamos resolver|posso (te )?(ligar|ajudar|propor|oferecer)|proposta|ajuste|desconto|condicao|antes de|o que (podemos|posso) fazer|me da uma chance|quero resolver)\b/;
 
+  /*
+    O espaço que o modelo deixou para escrever: "[nome]", "{{protocolo}}" (30/12/2026). Se ninguém
+    olha, é assim que chega ao cliente. O "[...]" de corte e o "[Editado pelo Reclame Aqui]" não são.
+  */
+  const LACUNA = /\[[^[\]\n]*[A-Za-zÀ-ÿ]{2}[^[\]\n]*\]|\{\{?[^{}\n]*[A-Za-zÀ-ÿ]{2}[^{}\n]*\}?\}/g;
+
+  function lacunas(texto) {
+    const achadas = String(texto || "").match(LACUNA) || [];
+    return [...new Set(achadas.filter((l) => l.length <= 80 && !/reclame aqui/i.test(l)))];
+  }
+
   function maiusculasGritando(texto) {
     const palavras = String(texto || "").match(/[A-ZÀ-Ý]{5,}/g) || [];
     return palavras.filter((p) => !/^(PDV|KDS|CNPJ|CPF|IFOOD|PIX|WHATSAPP|URGENTE)$/.test(p)).length >= 2;
@@ -64,7 +76,7 @@
 
   /**
    * A revisão de um rascunho, com as últimas mensagens da conversa.
-   * Devolve `{ correcoes: [{de, para}], corrigido, avisos: [{tom, texto}], retencao }`.
+   * Devolve `{ correcoes: [{de, para}], corrigido, avisos: [{tom, texto}], retencao, lacunas }`.
    */
   function revisar(texto, mensagens) {
     const original = String(texto || "");
@@ -81,6 +93,8 @@
 
     const norma = sem(original);
     const avisos = [];
+    const faltam = lacunas(original);
+    if (faltam.length) avisos.push({ tom: "perigo", texto: `Falta preencher ${faltam.slice(0, 3).join(" e ")}.` });
     for (const r of RELACAO) if (r.re.test(norma)) avisos.push({ tom: r.tom, texto: r.texto });
     if (maiusculasGritando(original)) avisos.push({ tom: "atencao", texto: "Palavras inteiras em maiúsculas soam como grito." });
     if (/[!?]{3,}/.test(original)) avisos.push({ tom: "atencao", texto: "Pontuação repetida (\"!!!\", \"???\") deixa a mensagem tensa." });
@@ -95,8 +109,8 @@
       retencao = "O cliente falou em sair. Reconheça o motivo dele com as palavras dele, mostre o que vamos fazer e ofereça um próximo passo concreto — uma ligação costuma reter mais que texto.";
     }
 
-    return { correcoes, corrigido: corrigido === original ? original : corrigido, avisos, retencao };
+    return { correcoes, corrigido: corrigido === original ? original : corrigido, avisos, retencao, lacunas: faltam };
   }
 
-  CW.revisaoDaMensagem = { revisar };
+  CW.revisaoDaMensagem = { revisar, lacunas };
 })();
